@@ -1,3 +1,5 @@
+import { Input } from "@/components/ui/input"
+import { matchesTransaction } from "@/domain/ledger"
 import { useEffect, useMemo, useState } from "react"
 import { Calendar } from "@/components/ui/calendar"
 import { Button } from "@/components/ui/button"
@@ -35,6 +37,7 @@ import {
 import { Separator } from "@/components/ui/separator"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import {
+  SearchIcon,
   CalendarDaysIcon,
   ChevronDownIcon,
   PlusIcon,
@@ -84,6 +87,11 @@ export function TransactionsView({
   embedded?: boolean
   progressive?: boolean
 }) {
+  const [query, setQuery] = useState("")
+  const categoryNames = useMemo(
+    () => new Map(categories.map((c) => [c.id, c.name])),
+    [categories]
+  )
   const [typeFilter, setTypeFilter] = useState<"all" | "income" | "expense">(
     "all"
   )
@@ -100,21 +108,27 @@ export function TransactionsView({
     () =>
       transactions.filter(
         (transaction) =>
+          matchesTransaction(
+            transaction,
+            categoryNames.get(transaction.categoryId) ?? "",
+            query
+          ) &&
           (typeFilter === "all" || transaction.type === typeFilter) &&
           (!activeRange ||
             (transaction.date >= activeRange.from &&
               transaction.date <= activeRange.to))
       ),
-    [activeRange, transactions, typeFilter]
+    [activeRange, transactions, typeFilter, categoryNames, query]
   )
   const summary = useMemo(() => summarizeLedger(visible), [visible])
   const dateLabel =
     period === "all"
       ? "All dates"
       : getPeriodLabel(period, period === "custom" ? customRange : activeRange!)
-  const hasFilters = typeFilter !== "all" || period !== "all"
+  const hasFilters = !!query || typeFilter !== "all" || period !== "all"
 
   const resetFilters = () => {
+    setQuery("")
     setTypeFilter("all")
     setPeriod("all")
   }
@@ -163,6 +177,20 @@ export function TransactionsView({
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
+          <div className="relative">
+            <SearchIcon
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
+            <Input
+              className="h-10 pl-9"
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              aria-label="Search transactions"
+              placeholder="Merchant, category, note or amount"
+            />
+          </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <ToggleGroup
               type="single"
@@ -223,7 +251,7 @@ export function TransactionsView({
                 </EmptyTitle>
                 <EmptyDescription>
                   {transactions.length
-                    ? "Try a different type or date range."
+                    ? "Try another search or change the filters."
                     : "Add your first entry to begin the ledger."}
                 </EmptyDescription>
               </EmptyHeader>

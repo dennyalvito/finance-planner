@@ -1,4 +1,4 @@
-﻿export type Json =
+export type Json =
   | string
   | number
   | boolean
@@ -76,6 +76,10 @@ export type Database = {
       }
       transactions: {
         Row: {
+          guest_id: string | null
+          source: string
+          merchant: string | null
+          reference: string | null
           amount: number
           category_id: string
           created_at: string
@@ -86,6 +90,10 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          guest_id?: string | null
+          source?: string
+          merchant?: string | null
+          reference?: string | null
           amount: number
           category_id: string
           created_at?: string
@@ -96,6 +104,10 @@ export type Database = {
           user_id: string
         }
         Update: {
+          guest_id?: string | null
+          source?: string
+          merchant?: string | null
+          reference?: string | null
           amount?: number
           category_id?: string
           created_at?: string
@@ -120,7 +132,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      import_guest_ledger: {
+        Args: { expected_user: string; entries: Json; limits: Json }
+        Returns: Json
+      }
     }
     Enums: {
       transaction_type: "income" | "expense"

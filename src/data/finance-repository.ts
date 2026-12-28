@@ -1,4 +1,5 @@
-﻿import Dexie from "dexie"
+import { transactionSchema, rupiah } from "@/domain/ledger"
+import Dexie from "dexie"
 import type { EntityTable } from "dexie"
 
 import type { FinanceRepository } from "@/data/finance-repository.types"
@@ -111,7 +112,7 @@ export async function addTransaction(transaction: NewTransaction) {
   await db.transaction("rw", db.transactions, async () => {
     await db.transactions.filter((item) => item.isDemo === true).delete()
     await db.transactions.add({
-      ...transaction,
+      ...transactionSchema.parse(transaction),
       id: makeId("transaction"),
       createdAt: Date.now(),
     })
@@ -130,7 +131,10 @@ export async function updateTransaction(
 ) {
   const db = getFinanceDatabase()
   if (!db) throw new Error("Local storage is unavailable.")
-  const updated = await db.transactions.update(id, transaction)
+  const updated = await db.transactions.update(
+    id,
+    transactionSchema.parse(transaction)
+  )
   if (!updated) throw new Error("Transaction was not found.")
 }
 
@@ -195,7 +199,7 @@ export async function saveBudget(categoryId: string, amount: number) {
   await db.budgets.put({
     id: `${month}:${categoryId}`,
     categoryId,
-    amount,
+    amount: rupiah.parse(amount),
     month,
     updatedAt: Date.now(),
   })

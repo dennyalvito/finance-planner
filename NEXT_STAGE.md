@@ -3,7 +3,7 @@
 Status: Online-first database deployed; authenticated application verification
 pending
 
-Baseline date: 2026-08-29
+See [Epic 1 rollout and preview checks](docs/ROADMAP.md). The verified baseline below predates this migration.
 
 ## Purpose
 
@@ -91,8 +91,7 @@ ordered execution handoff.
 
 ### P0.3 — Explicit guest import
 
-Offer import from Settings after sign-in. Show a preview, exclude legacy demo
-rows, require confirmation, preserve local data, and make retries idempotent.
+Verify the new import from Preferences after sign-in. Check the preview, demo exclusion, confirmation, local preservation and idempotent retries.
 Do not reintroduce an account outbox to implement import.
 
 ### P0.4 — Production OAuth and deployment
@@ -104,9 +103,9 @@ login with a test identity.
 ## Product improvements after P0
 
 1. Navigate and review historical budget months.
-2. Add transaction search.
+2. Review transaction search on a large ledger.
 3. Apply period controls consistently where desktop users need them.
-4. Define export, backup, account deletion, and cloud-data deletion behavior.
+4. Define restore, account deletion and cloud-data deletion behavior.
 
 ## Explicit non-goals
 

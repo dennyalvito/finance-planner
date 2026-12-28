@@ -70,6 +70,10 @@ describe("Supabase finance row mapping", () => {
       amount: 125_000,
       category_id: "food",
       date: "2026-07-25",
+      merchant: null,
+      reference: null,
+      guest_id: null,
+      source: "manual",
       note: "Lunch",
       created_at: "2026-07-25T10:00:00.000Z",
     }
@@ -111,6 +115,10 @@ describe("Supabase finance row mapping", () => {
       amount: Number.MAX_SAFE_INTEGER + 1,
       category_id: "salary",
       date: "2026-07-25",
+      merchant: null,
+      reference: null,
+      guest_id: null,
+      source: "manual",
       note: "",
       created_at: "2026-07-25T10:00:00.000Z",
     }

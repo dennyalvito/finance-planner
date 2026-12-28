@@ -1,4 +1,8 @@
-﻿import type { SupabaseClient } from "@supabase/supabase-js"
+import { z } from "zod"
+import { loadPages } from "@/data/pagination"
+import { transactionSchema, rupiah } from "@/domain/ledger"
+import type { GuestImport } from "@/domain/ledger"
+import type { SupabaseClient } from "@supabase/supabase-js"
 
 import type { Database, Tables } from "@/data/database.types"
 import type {
@@ -38,6 +42,10 @@ export function mapCategoryRow(row: CategoryRow): Category {
 export function mapTransactionRow(row: TransactionRow): FinanceTransaction {
   return {
     id: row.id,
+    merchant: row.merchant ?? undefined,
+    source: transactionSchema.shape.source.parse(row.source),
+    reference: row.reference ?? undefined,
+    guestId: row.guest_id ?? undefined,
     type: row.type,
     amount: safeRupiah(row.amount, "Transaction amount"),
     categoryId: row.category_id,
@@ -62,46 +70,86 @@ export function createSupabaseFinanceRepository(
   userId: string
 ): FinanceRepository {
   async function load(): Promise<FinanceSnapshot> {
-    const [transactionsResult, categoriesResult, budgetsResult] =
-      await Promise.all([
+    const [transactions, categories, budgets] = await Promise.all([
+      loadPages<TransactionRow>((from, to) =>
         client
           .from("transactions")
-          .select("id,user_id,type,amount,category_id,date,note,created_at")
+          .select("*", { count: "exact" })
           .eq("user_id", userId)
           .order("date", { ascending: false })
-          .order("created_at", { ascending: false }),
+          .order("created_at", { ascending: false })
+          .order("id")
+          .range(from, to)
+      ),
+      loadPages<CategoryRow>((from, to) =>
         client
           .from("categories")
-          .select("id,user_id,name,type,is_custom,created_at")
+          .select("*", { count: "exact" })
           .or(`user_id.is.null,user_id.eq.${userId}`)
-          .order("name"),
+          .order("name")
+          .order("id")
+          .range(from, to)
+      ),
+      loadPages<BudgetRow>((from, to) =>
         client
           .from("budgets")
-          .select("id,user_id,category_id,month,amount,updated_at")
-          .eq("user_id", userId),
-      ])
-
-    if (transactionsResult.error) throw transactionsResult.error
-    if (categoriesResult.error) throw categoriesResult.error
-    if (budgetsResult.error) throw budgetsResult.error
-
+          .select("*", { count: "exact" })
+          .eq("user_id", userId)
+          .order("id")
+          .range(from, to)
+      ),
+    ])
     return {
-      transactions: transactionsResult.data.map(mapTransactionRow),
-      categories: categoriesResult.data.map(mapCategoryRow),
-      budgets: budgetsResult.data.map(mapBudgetRow),
+      transactions: transactions.map(mapTransactionRow),
+      categories: categories.map(mapCategoryRow),
+      budgets: budgets.map(mapBudgetRow),
+    }
+  }
+
+  async function importGuest(plan: GuestImport) {
+    const { data, error } = await client.rpc("import_guest_ledger", {
+      expected_user: userId,
+      entries: plan.transactions.map((t) => ({
+        id: t.id,
+        category_id: t.categoryId,
+        date: t.date,
+        amount: t.amount,
+        type: t.type,
+        note: t.note,
+        source: t.source,
+        merchant: t.merchant || null,
+        reference: t.reference ?? null,
+      })),
+      limits: plan.budgets.map((b) => ({
+        category_id: b.categoryId,
+        amount: b.amount,
+        month: b.month + "-01",
+      })),
+    })
+    if (error) throw error
+    return z
+      .object({ transactions: z.number().int(), budgets: z.number().int() })
+      .parse(data)
+  }
+
+  function values(transaction: NewTransaction) {
+    const t = transactionSchema.parse(transaction)
+    return {
+      type: t.type,
+      amount: t.amount,
+      category_id: t.categoryId,
+      date: t.date,
+      note: t.note,
+      ...(t.merchant !== undefined ? { merchant: t.merchant || null } : {}),
+      ...(t.reference ? { reference: t.reference } : {}),
+      ...(t.source !== "manual" ? { source: t.source } : {}),
     }
   }
 
   async function addTransaction(transaction: NewTransaction) {
-    const { error } = await client.from("transactions").insert({
-      user_id: userId,
-      type: transaction.type,
-      amount: transaction.amount,
-      category_id: transaction.categoryId,
-      date: transaction.date,
-      note: transaction.note,
-    })
-
+    const { error } = await client
+      .from("transactions")
+      .insert({ user_id: userId, ...values(transaction) })
     if (error) throw error
   }
 
@@ -121,13 +169,7 @@ export function createSupabaseFinanceRepository(
   async function updateTransaction(id: string, transaction: NewTransaction) {
     const { data, error } = await client
       .from("transactions")
-      .update({
-        type: transaction.type,
-        amount: transaction.amount,
-        category_id: transaction.categoryId,
-        date: transaction.date,
-        note: transaction.note,
-      })
+      .update(values(transaction))
       .eq("id", id)
       .eq("user_id", userId)
       .select("id")
@@ -189,7 +231,7 @@ export function createSupabaseFinanceRepository(
         user_id: userId,
         category_id: categoryId,
         month,
-        amount,
+        amount: rupiah.parse(amount),
         updated_at: new Date().toISOString(),
       },
       { onConflict: "user_id,month,category_id" }
@@ -215,6 +257,7 @@ export function createSupabaseFinanceRepository(
   return {
     storage: "cloud",
     load,
+    importGuest,
     addTransaction,
     updateTransaction,
     deleteTransaction,

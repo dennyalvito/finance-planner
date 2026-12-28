@@ -1,0 +1,36 @@
+# Coin roadmap
+
+## Epic 1 · Ledger foundation
+
+- [x] Page through transactions, categories and budgets in stable order. Treat an incomplete read as an error.
+- [x] Validate positive whole rupiah and transaction inputs in both adapters.
+- [x] Share calendar period logic across screens and test the Jakarta date boundary.
+- [x] Add optional merchant, source, reference and import identity. Keep older guest rows readable.
+- [x] Search transactions by merchant, category, note, amount, source and reference.
+- [x] Export active transactions as CSV or the full active ledger as JSON.
+- [x] Review guest transactions and budgets before a confirmed, atomic copy. Preserve the original workspace and skip previously imported rows.
+- [x] Cover cross-account isolation and retries with pgTAP.
+- [ ] Verify the real Google OAuth round trip with a dedicated identity.
+- [ ] Review and apply the migration before enabling the new account features on the hosted database.
+- [ ] Define reauthentication and retention requirements for self-service account and data deletion.
+- [ ] Persist a pending review queue for external sources separately from confirmed ledger rows.
+
+### Preview checks
+
+1. Add an expense of Rp47.000 with merchant Maple Cafe. On mobile, expand More details.
+2. Open Transactions. Search for Maple or Rp 47.000 and combine it with the Expense filter. Confirm that the summary follows the visible results.
+3. Open Preferences and try both downloads. CSV contains all transactions for this workspace, regardless of the current search. JSON includes categories and budgets. Keep the files private.
+4. On a separate test backend, sign in, open Preferences and select Review guest data. Cancel once, verify the account is unchanged, then confirm. Retry and check that no entries are duplicated. Sign out to recover the device workspace.
+
+### Deployment
+
+Vercel Git deployment is enabled for main only. Request a preview for a specific branch revision from the existing finance-planner project. Production must remain on main. Preview builds default to guest mode because the project has shared Supabase variables. Only set COIN_PREVIEW_CLOUD=1 in a preview environment with separate test credentials and an approved redirect URL.
+
+Before merging, apply 20260910120000_ledger_import.sql in staging, run the database and authenticated browser tests, then schedule the production migration before the updated client reaches main. The migration is additive. The old client can still read existing columns. The new import RPC and merchant writes require the new schema.
+
+## After the foundation
+
+1. Validate one bank's forwarded transaction format with synthetic fixtures, authenticated delivery and a review queue. Avoid storing raw messages.
+2. Add available funds, payday, reserved bills and savings commitments before computing daily allowances and purchase scenarios.
+3. Expand the mobile UI with a financial calendar, receipt and screenshot review, then opt-in weekly insights.
+4. Keep the web app and add Capacitor for Android widgets. Define an opt-in summary cache with an expiry and logout cleanup before enabling widgets.

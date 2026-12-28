@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import type { GuestImport } from "@/domain/ledger"
 import { useLiveQuery } from "dexie-react-hooks"
 
 import type {
@@ -225,6 +226,16 @@ export function useFinance() {
     [refreshCloud, repository]
   )
 
+  const importGuest = useCallback(
+    (plan: GuestImport) =>
+      runMutation(async (active) => {
+        if (!active.importGuest || !userId || activeUserId.current !== userId)
+          throw new Error("Sign in again.")
+        return active.importGuest(plan)
+      }),
+    [runMutation, userId]
+  )
+
   const addTransaction = useCallback(
     (transaction: NewTransaction) =>
       runMutation((activeRepository) =>
@@ -305,6 +316,12 @@ export function useFinance() {
   return useMemo(
     () => ({
       ...snapshot,
+      importGuest,
+      guest: {
+        transactions: localTransactions,
+        categories: localCategories,
+        budgets: localBudgets,
+      },
       storage: repository?.storage ?? "device",
       isLoading:
         auth.status === "loading" ||
@@ -328,6 +345,10 @@ export function useFinance() {
       clearDemoTransactions,
     }),
     [
+      importGuest,
+      localTransactions,
+      localCategories,
+      localBudgets,
       addTransaction,
       auth.status,
       canMutate,

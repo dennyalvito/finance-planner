@@ -1,3 +1,4 @@
+import { dateKey } from "@/domain/period"
 import { useEffect, useState } from "react"
 import type { FormEvent } from "react"
 import {
@@ -63,12 +64,7 @@ const createCategoryValue = "__create_category__"
 const formId = "coin-transaction-form"
 
 function today() {
-  const now = new Date()
-  return [
-    now.getFullYear(),
-    String(now.getMonth() + 1).padStart(2, "0"),
-    String(now.getDate()).padStart(2, "0"),
-  ].join("-")
+  return dateKey(new Date())
 }
 
 function preferredCategoryId(categories: Category[], type: TransactionType) {
@@ -108,6 +104,7 @@ export function TransactionDialog({
   const [categoryId, setCategoryId] = useState("")
   const [customCategory, setCustomCategory] = useState("")
   const [date, setDate] = useState(today())
+  const [merchant, setMerchant] = useState("")
   const [note, setNote] = useState("")
   const [showDetails, setShowDetails] = useState(false)
   const [submitted, setSubmitted] = useState(false)
@@ -117,7 +114,8 @@ export function TransactionDialog({
     (category) => category.type === type
   )
   const numericAmount = parseIdrAmount(amount)
-  const amountInvalid = submitted && (!numericAmount || numericAmount < 1)
+  const validAmount = Number.isSafeInteger(numericAmount) && numericAmount > 0
+  const amountInvalid = submitted && !validAmount
   const categoryInvalid = submitted && !categoryId
   const customCategoryInvalid =
     submitted &&
@@ -134,6 +132,7 @@ export function TransactionDialog({
     )
     setCustomCategory("")
     setDate(transaction?.date ?? today())
+    setMerchant(transaction?.merchant ?? "")
     setNote(transaction?.note ?? "")
     setShowDetails(Boolean(transaction))
     setSubmitted(false)
@@ -145,6 +144,7 @@ export function TransactionDialog({
     setCategoryId(preferredCategoryId(categories, "expense"))
     setCustomCategory("")
     setDate(today())
+    setMerchant("")
     setNote("")
     setShowDetails(false)
     setSubmitted(false)
@@ -155,7 +155,7 @@ export function TransactionDialog({
     setSubmitted(true)
 
     if (
-      !numericAmount ||
+      !validAmount ||
       !categoryId ||
       amountInvalid ||
       categoryInvalid ||
@@ -180,6 +180,9 @@ export function TransactionDialog({
         amount: numericAmount,
         categoryId: resolvedCategoryId,
         date,
+        merchant: merchant.trim() || (transaction?.merchant ? "" : undefined),
+        source: transaction?.source ?? "manual",
+        reference: transaction?.reference,
         note: note.trim(),
       })
       toast.success(transaction ? "Transaction updated" : "Transaction added", {
@@ -198,6 +201,19 @@ export function TransactionDialog({
       setSaving(false)
     }
   }
+
+  const merchantField = (
+    <Field>
+      <FieldLabel htmlFor="transaction-merchant">Merchant</FieldLabel>
+      <Input
+        id="transaction-merchant"
+        value={merchant}
+        onChange={(event) => setMerchant(event.target.value)}
+        maxLength={120}
+        placeholder="Optional store or payee"
+      />
+    </Field>
+  )
 
   const form = (
     <form
@@ -252,7 +268,9 @@ export function TransactionDialog({
               autoFocus
             />
             {amountInvalid && (
-              <FieldError>Enter an amount above zero.</FieldError>
+              <FieldError>
+                Enter a positive amount up to Rp9.007.199.254.740.991.
+              </FieldError>
             )}
           </Field>
 
@@ -359,6 +377,7 @@ export function TransactionDialog({
                 />
               </Field>
 
+              {merchantField}
               <Field>
                 <FieldLabel htmlFor="transaction-note">
                   Note (optional)
@@ -422,7 +441,9 @@ export function TransactionDialog({
               Enter whole rupiah without decimal values.
             </FieldDescription>
             {amountInvalid && (
-              <FieldError>Enter an amount above zero.</FieldError>
+              <FieldError>
+                Enter a positive amount up to Rp9.007.199.254.740.991.
+              </FieldError>
             )}
           </Field>
 
@@ -489,6 +510,7 @@ export function TransactionDialog({
             />
           </Field>
 
+          {merchantField}
           <Field>
             <FieldLabel htmlFor="transaction-note">Note</FieldLabel>
             <Input
@@ -543,7 +565,7 @@ export function TransactionDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="max-h-[90svh] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
             {transaction ? "Edit transaction" : "Add a transaction"}

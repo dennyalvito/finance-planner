@@ -18,8 +18,7 @@ transaction activity, budgets, and profile/settings.
   fetched data is retained only in React memory for the current page session.
 
 These are separate workspaces. Signing in never uploads or deletes guest data,
-and signing out restores the preserved guest workspace. Explicit guest import
-is planned for the next stage.
+and signing out restores the preserved guest workspace. Preferences offers a preview and explicit confirmation before copying guest entries. See the [migration and preview checklist](docs/ROADMAP.md).
 
 If an account user loses connectivity after loading data, that snapshot remains
 visible but read-only. A cold offline reload shows the cached PWA shell, offline
