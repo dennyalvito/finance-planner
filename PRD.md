@@ -2,7 +2,7 @@
 
 Status: Core MVP and online-first account storage implemented
 
-Last updated: 2026-08-29
+Epic 1 rollout and remaining tasks are tracked in [the roadmap](docs/ROADMAP.md).
 
 Execution handoff: [NEXT_STAGE.md](./NEXT_STAGE.md)
 
@@ -47,7 +47,8 @@ for the current page session.
 - Monthly category budgets with create, adjust, and remove actions
 - Recorded income, expenses, net movement, keep-rate calculations, cash-flow
   charts, and category-spending charts
-- Transaction summaries, date/type filters, date grouping, and activity actions
+- Transaction summaries, search, date/type filters, date grouping, and activity actions
+- CSV and JSON downloads in Preferences, plus explicit guest import for signed-in users
 - Dexie/IndexedDB persistence for guest finance data
 - Google-only Supabase OAuth and direct account-mode Supabase persistence
 - Storage-mode indicators in navigation, profile, and settings
@@ -64,7 +65,7 @@ for the current page session.
 
 - Guest data exists only in the browser profile where it was created; clearing
   site data removes it.
-- Guest and account workspaces cannot yet be imported or merged.
+- Guest import requires a signed-in, online account and the ledger import migration. Only supported built-in categories can be copied. Existing monthly limits are preserved.
 - Account finance actions require a network connection.
 - A cold offline reload of an authenticated session cannot restore prior cloud
   finance data because account data is intentionally not persisted locally.
@@ -72,8 +73,7 @@ for the current page session.
 - Local database and pgTAP verification requires Docker or Podman.
 - A real Google identity continuity check remains manual.
 - There is no Realtime subscription or service-worker background sync.
-- Export, backup, account deletion, and cloud-data deletion policies are not yet
-  defined.
+- Exports are user-initiated downloads. Restoring JSON and self-service deletion remain open.
 
 ## 5. Workspace matrix
 
@@ -165,6 +165,8 @@ cannot change after creation.
 - `category_id`: restricted foreign key to `categories`
 - `date`: date
 - `note`: text
+- `merchant` and `reference` are optional. References are unique per user and source.
+- `source` defaults to manual. Unique per-user `guest_id` values prevent repeated imports.
 - `created_at`: timestamptz
 
 ### `budgets`
@@ -268,9 +270,8 @@ and sync-only timestamps are not part of the active schema.
    the final Vercel deployment.
 3. Run the full local pgTAP/database-reset regression when Docker or Podman is
    available.
-4. Implement explicit, previewed, idempotent guest import without automatic
-   merging.
-5. Define export, backup, account deletion, and cloud-data deletion behavior.
+4. Verify the guest import migration in staging before rollout.
+5. Define restore, account deletion and cloud-data deletion behavior.
 
 ## 13. Recorded decisions
 
@@ -281,7 +282,7 @@ and sync-only timestamps are not part of the active schema.
 - Keep the PWA shell and offline guest experience without service-worker
   background sync.
 - Use Google OAuth only; do not offer product email-based signup.
-- Keep guest and account workspaces separate until an explicit import exists.
+- Keep guest and account workspaces separate except for an explicit, confirmed copy.
 - Use direct awaited cloud writes and read-only in-memory snapshots instead of
   optimistic offline account writes or multi-device conflict resolution.
 - Use physical deletes with least-privilege grants, owner-scoped RLS, and

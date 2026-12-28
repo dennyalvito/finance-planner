@@ -173,10 +173,16 @@ export function TransactionList({
               <Icon aria-hidden="true" className="size-4" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{categoryName}</p>
+              <p className="truncate text-sm font-medium">
+                {transaction.merchant || categoryName}
+              </p>
               <p className="truncate text-xs text-muted-foreground">
-                {transaction.note ||
-                  (transaction.type === "income" ? "Income" : "Expense")}
+                {transaction.merchant && transaction.note
+                  ? categoryName + " · " + transaction.note
+                  : transaction.merchant
+                    ? categoryName
+                    : transaction.note ||
+                      (transaction.type === "income" ? "Income" : "Expense")}
               </p>
             </div>
             <div className="shrink-0 text-right">

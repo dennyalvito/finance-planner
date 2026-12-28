@@ -16,11 +16,15 @@ export type FinanceTransaction = {
   note: string
   createdAt: number
   isDemo?: boolean
+  guestId?: string
+  merchant?: string
+  reference?: string
+  source?: "manual" | "email" | "receipt" | "screenshot" | "csv" | "recurring"
 }
 
 export type NewTransaction = Omit<
   FinanceTransaction,
-  "id" | "createdAt" | "isDemo"
+  "id" | "createdAt" | "isDemo" | "guestId"
 >
 
 export type Budget = {
@@ -95,7 +99,8 @@ export function summarizeLedger(
 }
 
 export function monthKey(date: Date | string) {
-  const value = typeof date === "string" ? new Date(`${date}T00:00:00`) : date
+  if (typeof date === "string") return date.slice(0, 7)
+  const value = date
   return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}`
 }
 

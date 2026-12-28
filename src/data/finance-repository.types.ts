@@ -1,4 +1,5 @@
-﻿import type {
+import type { GuestImport, ImportCounts } from "@/domain/ledger"
+import type {
   Budget,
   Category,
   FinanceTransaction,
@@ -14,6 +15,7 @@ export type FinanceSnapshot = {
 
 export type FinanceRepository = {
   storage: "device" | "cloud"
+  importGuest?: (plan: GuestImport) => Promise<ImportCounts>
   load: () => Promise<FinanceSnapshot>
   addTransaction: (transaction: NewTransaction) => Promise<void>
   updateTransaction: (id: string, transaction: NewTransaction) => Promise<void>

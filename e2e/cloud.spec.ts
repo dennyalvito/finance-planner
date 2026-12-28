@@ -110,7 +110,10 @@ test.describe("authenticated cloud workspace", () => {
     await expect(page.getByText(editedCloudNote)).toBeVisible()
 
     await page.goto("/profile")
-    await page.getByRole("button", { name: "Sign out" }).click()
+    await page
+      .getByRole("main")
+      .getByRole("button", { name: "Sign out" })
+      .click()
     await expect(page.getByText(/Signed out/)).toBeVisible()
 
     await page.goto("/transactions")
@@ -124,6 +127,63 @@ test.describe("authenticated cloud workspace", () => {
       .eq("note", editedCloudNote)
 
     expect(cleanupError).toBeNull()
+  })
+
+  test("previews guest rows and only copies them once after confirmation", async ({
+    page,
+  }) => {
+    const client = createClient<Database>(supabaseUrl!, publishableKey!, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    })
+    const { data, error } = await client.auth.signInWithPassword({
+      email: testEmail!,
+      password: testPassword!,
+    })
+    expect(error).toBeNull()
+    const note = "Guest import " + crypto.randomUUID()
+    const storageKey =
+      "sb-" + new URL(supabaseUrl!).hostname.split(".")[0] + "-auth-token"
+    const lookup = async () => {
+      const response = await client
+        .from("transactions")
+        .select("id,merchant")
+        .eq("note", note)
+      expect(response.error).toBeNull()
+      return response.data!
+    }
+    try {
+      await page.goto("/transactions")
+      await page.locator('[data-app-ready="true"]').waitFor()
+      await page.getByTestId("add-transaction-desktop").click()
+      await page.getByLabel("Amount in IDR").fill("35000")
+      await page.getByLabel("Merchant", { exact: true }).fill("Maple Cafe")
+      await page.getByLabel("Note", { exact: true }).fill(note)
+      await page
+        .getByRole("dialog")
+        .getByRole("button", { name: "Add transaction" })
+        .click()
+      await expect(page.getByText("Maple Cafe")).toBeVisible()
+      await page.evaluate(
+        ([key, session]) => localStorage.setItem(key, JSON.stringify(session)),
+        [storageKey, data.session] as const
+      )
+      await page.goto("/preferences")
+      const review = page.getByRole("button", { name: "Review guest data" })
+      await review.click()
+      await expect(page.getByText("Maple Cafe")).toBeVisible()
+      await page.getByRole("button", { name: "Cancel" }).click()
+      expect(await lookup()).toHaveLength(0)
+      await review.click()
+      const confirm = page.getByRole("button", { name: "Confirm import" })
+      await confirm.click()
+      await expect(page.getByText(/Imported 1 transactions?/)).toBeVisible()
+      expect(await lookup()).toMatchObject([{ merchant: "Maple Cafe" }])
+      await review.click()
+      await expect(confirm).toBeDisabled()
+      await expect(page.getByText(/Skipped 1 already saved/)).toBeVisible()
+    } finally {
+      await client.from("transactions").delete().eq("note", note)
+    }
   })
 
   test("keeps loaded account data read-only offline without an account database", async ({
@@ -164,7 +224,7 @@ test.describe("authenticated cloud workspace", () => {
     await page.reload()
     await page.locator('[data-app-ready="true"]').waitFor()
     await expect(
-      page.getByText("Cloud workspace", { exact: true }).first()
+      page.getByText("Signed-in account", { exact: true }).first()
     ).toBeVisible()
     await expect(page.getByText(cloudNote)).toBeVisible()
     expect(

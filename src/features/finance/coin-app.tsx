@@ -361,6 +361,7 @@ export function PreferencesPage() {
 
   return (
     <PreferencesView
+      finance={finance}
       categories={finance.categories}
       onSignIn={finance.openSignIn}
       onCreateCategory={finance.createCategory}

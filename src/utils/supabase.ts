@@ -1,4 +1,4 @@
-﻿import { createClient } from "@supabase/supabase-js"
+import { createClient } from "@supabase/supabase-js"
 import type { SupabaseClient } from "@supabase/supabase-js"
 
 import type { Database } from "@/data/database.types"
@@ -16,7 +16,9 @@ export function isSupabaseConfigured() {
   const { url, publishableKey } = configuration()
 
   return (
-    /^https:\/\/.+\.supabase\.co$/.test(url) &&
+    (/^https:\/\/.+\.supabase\.co$/.test(url) ||
+      (import.meta.env.DEV &&
+        /^http:\/\/(localhost|127\.0\.0\.1):54321$/.test(url))) &&
     publishableKey.length > 0 &&
     !publishableKey.startsWith("your-")
   )

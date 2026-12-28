@@ -1,3 +1,4 @@
+import { LedgerTools } from "@/features/finance/account/ledger-tools"
 import { useState } from "react"
 import {
   CircleDollarSignIcon,
@@ -177,6 +178,7 @@ function SummaryValue({ label, value }: { label: string; value: number }) {
 }
 
 export function PreferencesView({
+  finance,
   categories,
   onSignIn,
   onCreateCategory,
@@ -184,6 +186,7 @@ export function PreferencesView({
   onDeleteCategory,
   canMutate,
 }: {
+  finance: ReturnType<typeof useFinance>
   categories: Category[]
   onSignIn: () => void
   onCreateCategory: ReturnType<typeof useFinance>["createCategory"]
@@ -237,6 +240,7 @@ export function PreferencesView({
         </CardContent>
       </Card>
 
+      <LedgerTools key={auth.user?.id ?? "guest"} finance={finance} />
       <CategoryManager
         open={categoriesOpen}
         onOpenChange={setCategoriesOpen}

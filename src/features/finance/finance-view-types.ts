@@ -1,15 +1,19 @@
+import type {
+  PeriodPreset,
+  DateRange,
+  TransactionPeriod,
+} from "@/domain/period"
 import type { Budget, Category, FinanceTransaction } from "@/domain/finance"
+
+export type {
+  PeriodPreset,
+  DateRange,
+  TransactionPeriod,
+} from "@/domain/period"
+export { getPeriodRange, dateKey } from "@/domain/period"
 
 export type CoinView =
   "overview" | "transactions" | "budgets" | "preferences" | "profile"
-
-export type PeriodPreset = "day" | "week" | "month" | "year" | "custom"
-export type TransactionPeriod = "all" | PeriodPreset
-
-export type DateRange = {
-  from: string
-  to: string
-}
 
 export type FinanceViewProps = {
   categories: Category[]
@@ -30,14 +34,6 @@ export const transactionPeriodOptions: Array<{
   label: string
 }> = [{ value: "all", label: "All dates" }, ...periodOptions]
 
-export function dateKey(date: Date) {
-  return [
-    date.getFullYear(),
-    String(date.getMonth() + 1).padStart(2, "0"),
-    String(date.getDate()).padStart(2, "0"),
-  ].join("-")
-}
-
 export function dateFromKey(value: string) {
   if (!value) return undefined
   const [year, month, day] = value.split("-").map(Number)
@@ -53,34 +49,6 @@ export function formatPeriodDate(value: string) {
     month: "short",
     year: "numeric",
   })
-}
-
-export function getPeriodRange(
-  period: PeriodPreset,
-  customRange: DateRange,
-  now = new Date()
-): DateRange {
-  if (period === "custom" && customRange.from && customRange.to) {
-    return customRange
-  }
-  if (period === "custom") period = "month"
-
-  const from = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  const to = new Date(from)
-
-  if (period === "week") {
-    const mondayOffset = (from.getDay() + 6) % 7
-    from.setDate(from.getDate() - mondayOffset)
-    to.setDate(from.getDate() + 6)
-  } else if (period === "month") {
-    from.setDate(1)
-    to.setMonth(to.getMonth() + 1, 0)
-  } else if (period === "year") {
-    from.setMonth(0, 1)
-    to.setMonth(11, 31)
-  }
-
-  return { from: dateKey(from), to: dateKey(to) }
 }
 
 export function getPeriodLabel(period: PeriodPreset, range: DateRange) {
