@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite dev --port 3000",
     "build": "vite build",
-    "preview": "vite preview",
+    "preview": "vite preview --config vite.preview.config.ts",
     "pwa:assets": "pwa-assets-generator --preset minimal-2023 public/favicon.svg",
     "test": "vitest run --exclude \"e2e/**\" --exclude \"e2e-pwa/**\"",
     "test:db": "pnpm dlx supabase@2.110.0 test db --local",

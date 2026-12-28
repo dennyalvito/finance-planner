@@ -17,6 +17,10 @@
 
 ### Preview checks
 
+Run `pnpm build` and then `pnpm preview` to serve the completed PWA locally at `http://localhost:5000`. Use a clean environment without Supabase credentials for a guest-only preview.
+
+[Mobile search](screenshots/search.png) · [Mobile export](screenshots/export.png)
+
 1. Add an expense of Rp47.000 with merchant Maple Cafe. On mobile, expand More details.
 2. Open Transactions. Search for Maple or Rp 47.000 and combine it with the Expense filter. Confirm that the summary follows the visible results.
 3. Open Preferences and try both downloads. CSV contains all transactions for this workspace, regardless of the current search. JSON includes categories and budgets. Keep the files private.

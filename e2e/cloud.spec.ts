@@ -110,7 +110,10 @@ test.describe("authenticated cloud workspace", () => {
     await expect(page.getByText(editedCloudNote)).toBeVisible()
 
     await page.goto("/profile")
-    await page.getByRole("button", { name: "Sign out" }).click()
+    await page
+      .getByRole("main")
+      .getByRole("button", { name: "Sign out" })
+      .click()
     await expect(page.getByText(/Signed out/)).toBeVisible()
 
     await page.goto("/transactions")
@@ -221,7 +224,7 @@ test.describe("authenticated cloud workspace", () => {
     await page.reload()
     await page.locator('[data-app-ready="true"]').waitFor()
     await expect(
-      page.getByText("Cloud workspace", { exact: true }).first()
+      page.getByText("Signed-in account", { exact: true }).first()
     ).toBeVisible()
     await expect(page.getByText(cloudNote)).toBeVisible()
     expect(
