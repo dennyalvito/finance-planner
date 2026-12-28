@@ -33,12 +33,10 @@ const config = defineConfig(async ({ mode }) => ({
   plugins: [
     devtools(),
     tailwindcss(),
-    tanstackStart({
-      spa: {
-        enabled: true,
-      },
-    }),
-    ...(mode === "test" ? [] : [nitro()]),
+    // Unit tests use React directly. Start's router plugin expects a newer Vitest cache API.
+    ...(mode === "test"
+      ? []
+      : [tanstackStart({ spa: { enabled: true } }), nitro()]),
     viteReact(),
     ...(mode === "production"
       ? [
