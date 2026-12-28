@@ -28,9 +28,11 @@ Run `pnpm build` and then `pnpm preview` to serve the completed PWA locally at `
 
 ### Deployment
 
-Vercel Git deployment is enabled for main only. Request a preview for a specific branch revision from the existing finance-planner project. Production must remain on main. Preview builds default to guest mode because the project has shared Supabase variables. Only set COIN_PREVIEW_CLOUD=1 in a preview environment with separate test credentials and an approved redirect URL.
+Start feature and fix branches from `dev` and target `dev` in pull requests. Each push to `dev` updates its Vercel Preview branch URL. Feature pushes skip Git deployments. After testing, release through a separate pull request from `dev` to `main`, which deploys production.
 
-Before merging, apply 20260910120000_ledger_import.sql in staging, run the database and authenticated browser tests, then schedule the production migration before the updated client reaches main. The migration is additive. The old client can still read existing columns. The new import RPC and merchant writes require the new schema.
+Preview builds default to guest mode. For authenticated testing, configure a dedicated test Supabase project, its credentials scoped to Preview, and the branch URL as an approved redirect before enabling COIN_PREVIEW_CLOUD=1 for dev only.
+
+Before merging into main, apply 20260910120000_ledger_import.sql in staging, run the database and authenticated browser tests, then schedule the production migration before the updated client reaches main. The migration is additive. The old client can still read existing columns. The new import RPC and merchant writes require the new schema.
 
 ## After the foundation
 

@@ -21,7 +21,8 @@ const config = defineConfig(async ({ mode }) => ({
   // This project currently shares Supabase credentials across Vercel targets.
   // Enable account mode on previews only with a dedicated test backend.
   define:
-    process.env.VERCEL_ENV === "preview" &&
+    (process.env.VERCEL_ENV === "preview" ||
+      process.env.VERCEL_GIT_COMMIT_REF === "dev") &&
     process.env.COIN_PREVIEW_CLOUD !== "1"
       ? {
           "import.meta.env.VITE_SUPABASE_URL": JSON.stringify(""),
