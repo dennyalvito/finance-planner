@@ -277,8 +277,7 @@ export function CategoryManager({
               Personal categories
             </div>
             <p className="text-sm leading-relaxed text-muted-foreground">
-              Guest mode includes Coin&apos;s starter categories. Sign in to add
-              categories stored in your account.
+              Sign in to add your own categories.
             </p>
             <Button variant="outline" onClick={onSignIn}>
               Sign in to customize
@@ -301,7 +300,7 @@ export function CategoryManager({
           <DialogHeader>
             <DialogTitle>Rename category</DialogTitle>
             <DialogDescription>
-              Transactions and budgets keep the same category ID.
+              The new name will appear on past transactions and budgets.
             </DialogDescription>
           </DialogHeader>
           <form id="rename-category-form" onSubmit={handleRename}>

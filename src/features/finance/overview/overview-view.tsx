@@ -212,7 +212,7 @@ export function OverviewView({
         >
           <Card className="overflow-hidden sm:col-span-2 xl:col-span-1">
             <CardHeader>
-              <CardTitle>Income minus expenses</CardTitle>
+              <CardTitle>Difference</CardTitle>
               <CardAction>
                 <Button
                   variant="ghost"
@@ -249,7 +249,7 @@ export function OverviewView({
             icon={ArrowUpRightIcon}
           />
           <MetricCard
-            title="Income left after expenses"
+            title="Savings rate"
             value={`${Math.round(summary.savingsRate)}%`}
             icon={WalletCardsIcon}
           />
@@ -285,7 +285,7 @@ export function OverviewView({
               aria-busy={!chartsReady}
               role="button"
               tabIndex={0}
-              aria-label="Open category activity details"
+              aria-label="View totals by category"
               className="cursor-pointer transition-colors hover:border-primary/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               onClick={openCategoryDetails}
               onKeyDown={(event) => {
@@ -296,7 +296,7 @@ export function OverviewView({
               }}
             >
               <CardHeader>
-                <CardTitle>Category activity</CardTitle>
+                <CardTitle>By category</CardTitle>
                 <CardDescription>{periodLabel}</CardDescription>
                 <CardAction>
                   <ChevronRightIcon aria-hidden="true" />
@@ -308,7 +308,7 @@ export function OverviewView({
                     <SpendingChart
                       data={categoryFlow}
                       compact
-                      centerLabel="Net"
+                      centerLabel="Difference"
                       centerValue={summary.net}
                       centerTone={
                         summary.net > 0
@@ -458,7 +458,7 @@ function MobileOverview({
       <Card data-testid="mobile-net-cash-flow">
         <CardHeader>
           <CardTitle>
-            <h1>Income minus expenses</h1>
+            <h1>Income &amp; spending</h1>
           </CardTitle>
           <CardAction>
             <Button
@@ -482,7 +482,10 @@ function MobileOverview({
               summary.net < 0 && "text-negative"
             )}
           >
-            {formatRupiah(summary.net)}
+            {formatRupiah(summary.net)}{" "}
+            <span className="text-xs font-normal tracking-normal text-muted-foreground">
+              Difference
+            </span>
           </p>
         </CardContent>
         <CardFooter className="grid grid-cols-2 gap-3">
@@ -505,7 +508,7 @@ function MobileOverview({
         aria-busy={!chartsReady}
         role="button"
         tabIndex={0}
-        aria-label="Open category activity details"
+        aria-label="View totals by category"
         className="cursor-pointer transition-colors hover:border-primary/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         onClick={onOpenCategoryDetails}
         onKeyDown={(event) => {
@@ -516,7 +519,7 @@ function MobileOverview({
         }}
       >
         <CardHeader>
-          <CardTitle>Category activity</CardTitle>
+          <CardTitle>By category</CardTitle>
           <CardDescription>{periodLabel}</CardDescription>
           <CardAction>
             <ChevronRightIcon aria-hidden="true" />
@@ -528,7 +531,7 @@ function MobileOverview({
               <SpendingChart
                 data={cashFlow}
                 compact
-                centerLabel="Net"
+                centerLabel="Difference"
                 centerValue={summary.net}
                 centerTone={
                   summary.net > 0
@@ -537,7 +540,7 @@ function MobileOverview({
                       ? "negative"
                       : "default"
                 }
-                emptyLabel="No cash-flow data yet"
+                emptyLabel="No transactions yet"
               />
             </Suspense>
           ) : (
@@ -549,7 +552,7 @@ function MobileOverview({
 
       <Card data-testid="mobile-recent-activity">
         <CardHeader>
-          <CardTitle>Recent activity</CardTitle>
+          <CardTitle>Recent transactions</CardTitle>
           <CardDescription>{periodLabel}</CardDescription>
           <CardAction>
             <Button variant="ghost" size="sm" onClick={onViewAll}>

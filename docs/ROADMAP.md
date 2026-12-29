@@ -21,10 +21,10 @@ Run `pnpm build` and then `pnpm preview` to serve the completed PWA locally at `
 
 [Mobile search](screenshots/search.png) · [Mobile export](screenshots/export.png)
 
-1. Add an expense of Rp47.000 with merchant Maple Cafe. On mobile, expand More details.
-2. Open Transactions. Search for Maple or Rp 47.000 and combine it with the Expense filter. Confirm that the summary follows the visible results.
-3. Open Preferences and try both downloads. CSV contains all transactions for this workspace, regardless of the current search. JSON includes categories and budgets. Keep the files private.
-4. On a separate test backend, sign in, open Preferences and select Review guest data. Cancel once, verify the account is unchanged, then confirm. Retry and check that no entries are duplicated. Sign out to recover the device workspace.
+1. Add an expense of Rp47.000 with Maple Cafe under Store or person. On mobile, expand More details.
+2. Open History. Search for Maple or Rp 47.000 and combine it with the Expense filter. Confirm that the summary follows the visible results.
+3. Open Settings and try both downloads. CSV contains all transactions for this workspace, regardless of the current search. JSON includes categories and budgets. Keep the files private.
+4. On a separate test backend, sign in, open Settings and select Import guest data. Cancel once, verify the account is unchanged, then confirm. Retry and check that no entries are duplicated. Sign out to recover the device workspace.
 
 ### Deployment
 
@@ -43,14 +43,14 @@ Before merging into main, apply 20260910120000_ledger_import.sql in staging, run
 
 ## Epics 2 and 3 · Daily spending and activity
 
-- **Home** offers an optional plan. Confirm the current amount available across the accounts you track. Enter monthly income only to compare the planned savings rate. The app never adds income on a schedule. Record received income before confirming the new balance.
-- **Check purchase** runs a simulation. Save one idea or review a draft. Only submitting the expense changes the ledger.
-- **Activity** opens the searchable ledger. Calendar shows daily totals, intensity, scheduled monthly bills and payday. Pick a date to filter entries and add one for that day. Tap a transaction name to inspect, edit or repeat it. Repeated purchases use today's date and a new identity.
+- **Home** offers an optional daily budget. Tap the info icon beside Left today for the calculation. Expand spending progress for the score. Confirm the current amount available across the accounts you track. Enter monthly income only to compare the planned savings rate. The app never adds income on a schedule. Record received income before confirming the new balance.
+- **Can I afford it?** runs a simulation. Save one idea or review a draft. Only submitting the expense changes the ledger.
+- **History** lists searchable transactions. Calendar shows daily totals, intensity, scheduled monthly bills and payday. Pick a date to filter entries and add one for that day. Tap a transaction name to inspect, edit or repeat it. Repeated purchases use today's date and a new identity.
 - **Budgets** supports read-only month history. The header eye masks rupiah amounts until revealed or reloaded. Charts, percentages, dates, and notes remain visible. Exports still contain the original values. The profile avatar opens account settings.
 
 ### Date filters and privacy checks
 
-- In Home or Transactions, choose Custom and open From. Drag across dates in either direction and apply the range. Use From and To separately for dates in different months.
+- In Home or History, choose Custom and open From. Drag across dates in either direction and apply the range. Use From and To separately for dates in different months.
 - The overview trend uses daily totals for up to 62 days and monthly totals for longer periods. Only transactions inside the selected dates count.
 - Search for a merchant, hide amounts, and confirm that the same transactions remain visible with masked amounts. Reveal amounts and check that the search and date filter are unchanged.
 
@@ -58,7 +58,7 @@ Before merging into main, apply 20260910120000_ledger_import.sql in staging, run
 
 The device calendar determines today. For payday 29–31, use the last day of shorter months. The plan expires at the start of payday. Renew it with the actual funds available, even when income is late. The confirmed amount already includes entries on the setup date. Later net ledger changes dated from setup through today adjust that balance. Reconcile the balance after importing historical data or entering previously accounted transactions.
 
-Subtract savings, minimum balance and unpaid scheduled bills due from setup through the day before payday. Mark a bill paid in Edit plan after recording the expense. The check mark releases its reserve without adding a second transaction. Daily allowance divides spendable funds at the start of today by remaining days including today, rounds down to whole rupiah and deducts recorded spending today. Negative allowances display as zero. A reserve shortfall is shown separately.
+Subtract savings, minimum balance and unpaid scheduled bills due from setup through the day before payday. Mark a bill paid in Edit budget after recording the expense. The check mark releases its reserve without adding a second transaction. Daily allowance divides spendable funds at the start of today by remaining days including today, rounds down to whole rupiah and deducts recorded spending today. Negative allowances display as zero. A reserve shortfall is shown separately.
 
 The score measures spending pace against elapsed time since setup, with a penalty for a reserve shortfall. Weekly figures reflect recorded activity only. Projections use the recent daily average, exclude anticipated income and start with tomorrow. No external AI service receives the ledger.
 
@@ -66,4 +66,4 @@ The score measures spending pace against elapsed time since setup, with a penalt
 
 Apply `20260911120000_spending_plans.sql` after the ledger migration before enabling account mode. Plans are stored separately per authenticated user under RLS. Guest plans stay in Dexie settings. Guest ledger imports and CSV/JSON ledger exports exclude plan settings. Preview defaults to guest mode.
 
-[Plan](screenshots/plan.png) · [Purchase check](screenshots/purchase.png) · [Calendar](screenshots/calendar.png)
+[Home](screenshots/plain-home.png) · [Daily budget calculation](screenshots/plain-calculation.png) · [History](screenshots/plain-activity.png) · [Purchase check](screenshots/purchase.png) · [Calendar](screenshots/calendar.png)

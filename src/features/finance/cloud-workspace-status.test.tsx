@@ -87,8 +87,8 @@ describe("CloudWorkspaceStatus", () => {
       />
     )
 
-    expect(screen.getByText("Viewing previously loaded data")).toBeTruthy()
-    expect(screen.getByText(/previously loaded data is read-only/)).toBeTruthy()
+    expect(screen.getByText("You’re offline")).toBeTruthy()
+    expect(screen.getByText(/Reconnect to make changes/)).toBeTruthy()
   })
 
   it("shows account placeholders after an offline reload", () => {

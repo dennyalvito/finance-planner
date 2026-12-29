@@ -63,7 +63,7 @@ export function BudgetsView({
         <CardHeader>
           <CardTitle>Monthly budget</CardTitle>
           <CardDescription className="text-primary-foreground/65">
-            Budgeted categories only
+            Categories with limits
           </CardDescription>
           <CardAction>
             <GaugeIcon aria-hidden="true" />
@@ -163,14 +163,14 @@ export function BudgetsView({
               <div>
                 <p className="font-medium">No budget limits yet</p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Your recorded totals still work without them.
+                  Choose a category and set a monthly limit.
                 </p>
               </div>
               <Button
                 onClick={() => onBudget()}
                 disabled={!canMutate || history}
               >
-                Set the first budget
+                Set a budget
               </Button>
             </CardContent>
           </Card>
@@ -218,7 +218,7 @@ export function PreferencesView({
       <Card className="overflow-hidden">
         <CardHeader>
           <h1 className="font-heading text-base leading-snug font-medium">
-            Preferences
+            Settings
           </h1>
         </CardHeader>
         <CardContent className="p-0">
@@ -330,7 +330,7 @@ export function ProfileView({
 
       <Card>
         <CardHeader>
-          <CardTitle>Where your data is saved</CardTitle>
+          <CardTitle>Data storage</CardTitle>
         </CardHeader>
         <CardContent className="flex items-center gap-3">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary">

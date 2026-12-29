@@ -227,13 +227,13 @@ export function TransactionDialog({
 
   const merchantField = (
     <Field>
-      <FieldLabel htmlFor="transaction-merchant">Merchant</FieldLabel>
+      <FieldLabel htmlFor="transaction-merchant">Store or person</FieldLabel>
       <Input
         id="transaction-merchant"
         value={merchant}
         onChange={(event) => setMerchant(event.target.value)}
         maxLength={120}
-        placeholder="Optional store or payee"
+        placeholder="Optional"
       />
     </Field>
   )
@@ -292,7 +292,9 @@ export function TransactionDialog({
             />
             {amountInvalid && (
               <FieldError>
-                Enter a positive amount up to Rp9.007.199.254.740.991.
+                {numericAmount > Number.MAX_SAFE_INTEGER
+                  ? "Amount too large. Check the number of digits."
+                  : "Enter an amount above zero."}
               </FieldError>
             )}
           </Field>
@@ -500,7 +502,9 @@ export function TransactionDialog({
             <FieldDescription>Whole rupiah only.</FieldDescription>
             {amountInvalid && (
               <FieldError>
-                Enter a positive amount up to Rp9.007.199.254.740.991.
+                {numericAmount > Number.MAX_SAFE_INTEGER
+                  ? "Amount too large. Check the number of digits."
+                  : "Enter an amount above zero."}
               </FieldError>
             )}
           </Field>

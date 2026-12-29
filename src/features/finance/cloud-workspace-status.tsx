@@ -108,8 +108,7 @@ export function CloudWorkspaceStatus({
             <EmptyDescription>
               {offline
                 ? "Coin can open offline, but signed-in data needs a connection. Guest data remains available on this device."
-                : (issue?.message ??
-                  "Your data is safe. Check your connection and try loading it again.")}
+                : (issue?.message ?? "Check your connection and try again.")}
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
@@ -143,10 +142,7 @@ export function CloudWorkspaceStatus({
       <Alert>
         <CloudIcon />
         <AlertTitle>Your account is ready</AlertTitle>
-        <AlertDescription>
-          No transactions or budgets yet. Add your first record when you are
-          ready.
-        </AlertDescription>
+        <AlertDescription>No transactions or budgets yet.</AlertDescription>
       </Alert>
     )
   }
@@ -155,10 +151,9 @@ export function CloudWorkspaceStatus({
     return (
       <Alert>
         <WifiOffIcon />
-        <AlertTitle>Viewing previously loaded data</AlertTitle>
+        <AlertTitle>You’re offline</AlertTitle>
         <AlertDescription>
-          Coin is offline. This previously loaded data is read-only and will
-          refresh when the connection returns.
+          You can view your data. Reconnect to make changes.
         </AlertDescription>
       </Alert>
     )

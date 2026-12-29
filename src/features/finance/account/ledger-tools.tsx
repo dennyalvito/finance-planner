@@ -75,10 +75,10 @@ export function LedgerTools({ finance }: { finance: Workspace }) {
     <>
       <Card>
         <CardHeader>
-          <CardTitle>Export data</CardTitle>
+          <CardTitle>Download data</CardTitle>
           <CardDescription>
-            Download a copy of your {signedIn ? "account" : "device"} data. Keep
-            the file private.
+            Keep these files private. They include all amounts, even when
+            hidden.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2">
@@ -106,7 +106,7 @@ export function LedgerTools({ finance }: { finance: Workspace }) {
             <span className="grid">
               <span>Transactions & budgets (JSON)</span>
               <span className="text-xs font-normal text-muted-foreground">
-                Includes categories. Plan excluded.
+                Includes categories. No daily budget.
               </span>
             </span>
           </Button>
@@ -122,7 +122,7 @@ export function LedgerTools({ finance }: { finance: Workspace }) {
               }}
             >
               <CloudUploadIcon data-icon="inline-start" />
-              Review guest data
+              Import guest data
             </Button>
           </CardFooter>
         )}
@@ -141,8 +141,8 @@ export function LedgerTools({ finance }: { finance: Workspace }) {
             <DialogHeader>
               <DialogTitle>Import guest data?</DialogTitle>
               <DialogDescription>
-                Copy to your account? Your device keeps its own copy. Existing
-                budgets stay unchanged.
+                Copy transactions and budgets to your account. Your device keeps
+                a copy. Existing budgets won’t change.
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-2">
@@ -150,10 +150,12 @@ export function LedgerTools({ finance }: { finance: Workspace }) {
                 {plan.transactions.length} transactions · {plan.budgets.length}{" "}
                 budgets
               </p>
-              <p className="text-xs text-muted-foreground">
-                Skipped {review.existing} already saved, {review.demos} demo and{" "}
-                {review.invalid} items can’t be copied.
-              </p>
+              {review.existing + review.demos + review.invalid > 0 && (
+                <p className="text-xs text-muted-foreground">
+                  {review.existing} already saved · {review.demos} examples ·{" "}
+                  {review.invalid} unsupported
+                </p>
+              )}
               <ul className="max-h-[36svh] divide-y overflow-auto">
                 {plan.transactions.map((t) => (
                   <li
@@ -188,8 +190,8 @@ export function LedgerTools({ finance }: { finance: Workspace }) {
               </ul>
               {failed && (
                 <p role="alert" className="text-destructive">
-                  Could not confirm the import. Check your connection and try
-                  again. Repeating the import skips saved entries.
+                  Check your connection and try again. We’ll skip anything
+                  already imported.
                 </p>
               )}
             </div>

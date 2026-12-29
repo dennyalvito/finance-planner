@@ -196,7 +196,7 @@ export function useFinance() {
       operation: (activeRepository: FinanceRepository) => Promise<TResult>
     ) => {
       if (!repository) {
-        throw new Error("The active workspace is still loading.")
+        throw new Error("Your data is still loading. Try again in a moment.")
       }
 
       if (repository.storage === "cloud" && !browserIsOnline()) {
