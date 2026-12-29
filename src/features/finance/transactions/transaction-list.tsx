@@ -280,7 +280,7 @@ export function TransactionList({
                   group.summary.net === 0 && "text-muted-foreground"
                 )}
               >
-                Net {group.summary.net > 0 ? "+" : ""}
+                Difference {group.summary.net > 0 ? "+" : ""}
                 {formatCompactRupiah(group.summary.net)}
               </p>
             </header>

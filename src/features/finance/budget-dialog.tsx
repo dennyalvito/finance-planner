@@ -126,9 +126,7 @@ export function BudgetDialog({
     setSaving(true)
     try {
       await onSubmit(categoryId, numericAmount)
-      toast.success("Budget saved", {
-        description: "This month now has a clear spending limit.",
-      })
+      toast.success("Budget saved")
       setCategoryId("")
       setAmount("")
       setSubmitted(false)
@@ -148,9 +146,7 @@ export function BudgetDialog({
     setDeleting(true)
     try {
       await onDelete(selectedBudget.categoryId, selectedBudget.month)
-      toast.success("Budget removed", {
-        description: "This category is now unbudgeted for the month.",
-      })
+      toast.success("Budget removed")
       onOpenChange(false)
     } catch (error) {
       toast.error("Could not remove budget", {
@@ -181,8 +177,8 @@ export function BudgetDialog({
           </AlertDialogMedia>
           <AlertDialogTitle>Remove this monthly budget?</AlertDialogTitle>
           <AlertDialogDescription>
-            Transactions stay unchanged. This category will become unbudgeted
-            for {currentMonth}.
+            This removes the limit for {currentMonth}. Your transactions stay
+            the same.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
@@ -302,8 +298,7 @@ export function BudgetDialog({
         <DialogHeader>
           <DialogTitle>Set a monthly budget</DialogTitle>
           <DialogDescription>
-            Add only the limits you want. Categories without a budget stay
-            unmetered.
+            Choose a category and set its monthly limit.
           </DialogDescription>
         </DialogHeader>
         {form}

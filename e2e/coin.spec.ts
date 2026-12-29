@@ -53,7 +53,7 @@ test("shows selective chart skeletons before mounting overview charts", async ({
   ])
 
   await page
-    .getByRole("link", { name: "Overview", exact: true })
+    .getByRole("link", { name: "Home", exact: true })
     .evaluate((link: HTMLAnchorElement) => link.click())
   await skeletonsAppeared
 
@@ -108,10 +108,10 @@ test("collapses the desktop sidebar to icons and keeps the chart card content-si
   ).toBeLessThan(40)
 
   const overviewItem = await page
-    .getByRole("link", { name: "Overview" })
+    .getByRole("link", { name: "Home" })
     .boundingBox()
   const preferencesItem = await page
-    .getByRole("link", { name: "Preferences" })
+    .getByRole("link", { name: "Settings" })
     .boundingBox()
 
   expect(overviewItem).not.toBeNull()
@@ -130,7 +130,7 @@ test("collapses the desktop sidebar to icons and keeps the chart card content-si
 
   const overviewLabel = page
     .locator('[data-sidebar="menu-button"]')
-    .filter({ hasText: "Overview" })
+    .filter({ hasText: "Home" })
     .locator("span")
   const labelBox = await overviewLabel.boundingBox()
 
@@ -178,11 +178,11 @@ test("records and persists a transaction from the desktop dashboard", async ({
   await page.locator('[data-app-ready="true"]').waitFor()
 
   await expect(
-    page.getByTestId("desktop-overview").getByText("Income minus expenses", {
+    page.getByTestId("desktop-overview").getByText("Difference", {
       exact: true,
     })
   ).toBeVisible()
-  await expect(page.getByRole("link", { name: "Preferences" })).toBeVisible()
+  await expect(page.getByRole("link", { name: "Settings" })).toBeVisible()
 
   await page.getByTestId("add-transaction-desktop").click()
   await expect(page.getByRole("dialog")).toBeVisible()
@@ -268,10 +268,10 @@ test("uses the simplified mobile dock and period controls", async ({
 
   await expect(page.getByTestId("mobile-dock")).toBeVisible()
   await expect(page.getByTestId("add-transaction-desktop")).toBeHidden()
-  await expect(page.getByRole("link", { name: "Preferences" })).toBeVisible()
+  await expect(page.getByRole("link", { name: "Settings" })).toBeVisible()
   await expect(page.getByRole("link", { name: "Profile" })).toBeVisible()
   await expect(
-    page.getByRole("heading", { name: "Income minus expenses" })
+    page.getByRole("heading", { name: "Income & spending" })
   ).toBeVisible()
   await expect(page.getByTestId("cash-flow-card")).toBeHidden()
   await expect(
@@ -451,7 +451,7 @@ test("uses the simplified mobile dock and period controls", async ({
     "data-view",
     "budgets"
   )
-  await page.getByRole("button", { name: "Set the first budget" }).click()
+  await page.getByRole("button", { name: "Set a budget" }).click()
   await expect(page.getByTestId("budget-drawer")).toBeVisible()
   await expect(
     page.getByRole("heading", { name: "Set a monthly budget" })
@@ -599,9 +599,7 @@ test("opens a large mobile ledger progressively and keeps category details scrol
 
   await page.keyboard.press("Escape")
   await expect(page.getByTestId("responsive-drawer")).toBeHidden()
-  await page
-    .getByRole("button", { name: "Open category activity details" })
-    .click()
+  await page.getByRole("button", { name: "View totals by category" }).click()
 
   const categoryScrollRegion = page.getByTestId("responsive-overlay-scroll")
   await expect(categoryScrollRegion).toBeVisible()
@@ -644,7 +642,7 @@ test("labels the guest workspace and offers Google account mode", async ({
   await expect(
     page
       .getByTestId("route-stage")
-      .getByRole("heading", { name: "Preferences", exact: true })
+      .getByRole("heading", { name: "Settings", exact: true })
   ).toBeVisible()
   await expect(page.getByText("Indonesian rupiah")).toBeVisible()
   await page.getByRole("button", { name: /Categories/ }).click()

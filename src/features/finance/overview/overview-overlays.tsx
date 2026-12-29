@@ -232,10 +232,8 @@ export function CategoryDetailOverlay({
     <ResponsiveOverlay
       open={open}
       onOpenChange={onOpenChange}
-      title="Category activity"
-      description={
-        "Every category recorded in " + periodLabel.toLowerCase() + "."
-      }
+      title="By category"
+      description={periodLabel}
       className="flex flex-col gap-4 pb-4"
       persistentScrollbar
     >
@@ -247,13 +245,13 @@ export function CategoryDetailOverlay({
           </p>
         </div>
         <div className="rounded-xl bg-muted/60 p-3">
-          <p className="text-xs text-muted-foreground">Money in</p>
+          <p className="text-xs text-muted-foreground">Income</p>
           <p className="mt-1 truncate text-sm font-semibold text-positive tabular-nums">
             {formatCompactRupiah(summary.income)}
           </p>
         </div>
         <div className="rounded-xl bg-muted/60 p-3">
-          <p className="text-xs text-muted-foreground">Money out</p>
+          <p className="text-xs text-muted-foreground">Expenses</p>
           <p className="mt-1 truncate text-sm font-semibold text-negative tabular-nums">
             {formatCompactRupiah(summary.expenses)}
           </p>
@@ -382,7 +380,7 @@ export function ActivityHistoryOverlay({
     <ResponsiveOverlay
       open={open}
       onOpenChange={onOpenChange}
-      title="Transaction history"
+      title="History"
       description="Search or edit transactions."
       className="pb-4"
     >

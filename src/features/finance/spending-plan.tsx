@@ -2,7 +2,7 @@ import { useMoneyDisplay } from "@/features/finance/money-display"
 import { useEffect, useState } from "react"
 import {
   ArrowRightIcon,
-  CalendarDaysIcon,
+  InfoIcon,
   SlidersHorizontalIcon,
   WalletIcon,
 } from "lucide-react"
@@ -18,6 +18,15 @@ import {
 } from "@/components/ui/dialog"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import {
+  Drawer,
+  DrawerTrigger,
+  DrawerContent,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerDescription,
+  DrawerClose,
+} from "@/components/ui/drawer"
 import { Progress } from "@/components/ui/progress"
 import type { FinanceTransaction, Category } from "@/domain/finance"
 import { dateKey } from "@/domain/period"
@@ -72,7 +81,7 @@ export function usePlan(userId: string | undefined, online: boolean) {
       setPlan(value)
       return true
     } catch {
-      toast.error("Could not save your plan. Please retry.")
+      toast.error("Couldn’t save your daily budget. Try again.")
       return false
     } finally {
       setBusy(false)
@@ -184,10 +193,10 @@ function Setup({
   const [error, setError] = useState("")
   const [remove, setRemove] = useState(false)
   const amounts = [
-    ["funds", "Current balance"],
+    ["funds", "Money I have"],
     ["income", "Monthly income"],
-    ["savings", "Set aside for savings"],
-    ["floor", "Minimum balance"],
+    ["savings", "Savings"],
+    ["floor", "Keep at least"],
   ] as const
   function bill(index: number, patch: Partial<Plan["bills"][number]>) {
     set({
@@ -219,7 +228,7 @@ function Setup({
     try {
       allowance(result.data, rows, today)
     } catch {
-      setError("Totals exceed the supported rupiah range.")
+      setError("Total too large. Check the amounts.")
       return
     }
     if (await state.save(result.data)) done()
@@ -258,11 +267,11 @@ function Setup({
         </p>
       </FieldGroup>
       <p className="text-xs text-muted-foreground">
-        Changing your balance or payday restarts the plan.
+        Changing your balance or payday resets your daily budget.
       </p>
       <div className="grid gap-3">
         <div className="flex items-center justify-between">
-          <strong className="text-sm">Monthly bills</strong>
+          <strong className="text-sm">Bills</strong>
           <Button
             type="button"
             size="sm"
@@ -349,7 +358,7 @@ function Setup({
               checked={draft[k]}
               onChange={(e) => set({ ...draft, [k]: e.target.checked })}
             />
-            {k === "showPace" ? "Spending pace" : "Weekly insights"}
+            {k === "showPace" ? "Spending progress" : "Weekly summary"}
           </label>
         ))}
       </div>
@@ -358,7 +367,7 @@ function Setup({
           {error}
         </p>
       )}
-      <Button disabled={busy}>Save plan</Button>
+      <Button disabled={busy}>Save budget</Button>
       {plan && (
         <Button
           type="button"
@@ -369,9 +378,7 @@ function Setup({
             else if (await state.save(null)) done()
           }}
         >
-          {remove
-            ? "Confirm removal of plan and saved purchase"
-            : "Remove plan"}
+          {remove ? "Remove budget and saved purchase" : "Remove daily budget"}
         </Button>
       )}
     </form>
@@ -390,7 +397,7 @@ function CheckPurchase({
   const [price, setPrice] = useState(plan?.wish?.amount ?? -1)
   const [name, setName] = useState(plan?.wish?.name ?? "")
   const a = plan && allowance(plan, rows, today)
-  if (!a) return <p>Refresh your plan first.</p>
+  if (!a) return <p>Update your daily budget first.</p>
   const history = spendingHistory(rows, today)
   const result =
     price > 0 && Number.isSafeInteger(price)
@@ -433,7 +440,7 @@ function CheckPurchase({
           purchase(price, name)
         }}
       >
-        Review expense <ArrowRightIcon />
+        Add expense <ArrowRightIcon />
       </Button>
       <Button
         variant="outline"
@@ -468,7 +475,7 @@ export function SpendingPlan(props: Props) {
   if (state.failed)
     return (
       <Button variant="outline" onClick={state.reload}>
-        Retry loading spending plan
+        Reload daily budget
       </Button>
     )
   if (plan === undefined) return null
@@ -489,12 +496,86 @@ export function SpendingPlan(props: Props) {
       <Card className="overflow-hidden border-primary/25 bg-gradient-to-br from-primary/10 via-card to-card">
         <CardContent>
           {a && plan ? (
-            <div className="grid gap-5 lg:grid-cols-[1.1fr_1fr]">
+            <div className="grid gap-3 lg:grid-cols-[1.1fr_1fr]">
               <div className="flex flex-col gap-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 text-sm font-medium">
                     <WalletIcon className="size-4 text-primary" />
-                    Available today
+                    Left today
+                    <Drawer>
+                      <DrawerTrigger asChild>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          aria-label="How is this calculated?"
+                        >
+                          <InfoIcon />
+                        </Button>
+                      </DrawerTrigger>
+                      <DrawerContent className="mx-auto max-w-md">
+                        <DrawerHeader>
+                          <DrawerTitle>How much can I spend today?</DrawerTitle>
+                          <DrawerDescription>
+                            Based on your balance and the transactions you’ve
+                            added since {formatPeriodDate(plan.start)}.
+                          </DrawerDescription>
+                        </DrawerHeader>
+                        <div
+                          className="grid gap-3 overflow-y-auto px-4 pb-4"
+                          data-vaul-no-drag
+                        >
+                          <dl className="grid grid-cols-[1fr_auto] gap-2 text-sm tabular-nums [&_dd]:text-right">
+                            <dt>Starting balance</dt>
+                            <dd>{rp(plan.funds)}</dd>
+                            <dt>Estimated balance now</dt>
+                            <dd>{rp(a.funds)}</dd>
+                            <dt>Savings</dt>
+                            <dd>{rp(plan.savings)}</dd>
+                            <dt>Keep at least</dt>
+                            <dd>{rp(plan.floor)}</dd>
+                            {a.bills.map((b, i) => (
+                              <div
+                                key={i}
+                                className="col-span-2 flex justify-between gap-2"
+                              >
+                                <dt className="min-w-0 break-words">
+                                  {b.name} · {formatPeriodDate(b.date)}
+                                  {b.paid
+                                    ? " · Paid"
+                                    : b.date < today
+                                      ? " · Overdue"
+                                      : ""}
+                                </dt>
+                                <dd className="shrink-0">{rp(b.amount)}</dd>
+                              </div>
+                            ))}
+                            <dt className="font-medium">Total set aside</dt>
+                            <dd>{rp(a.reserved)}</dd>
+                            <dt>Spent from today’s budget</dt>
+                            <dd>{rp(a.spentToday)}</dd>
+                            <dt className="font-semibold">Left today</dt>
+                            <dd className="font-semibold">{rp(a.daily)}</dd>
+                          </dl>
+                          <p className="text-sm text-muted-foreground">
+                            We set aside savings, unpaid bills due before payday
+                            and the amount you want to keep. We divide the rest
+                            across the {a.days} {a.days === 1 ? "day" : "days"}{" "}
+                            before payday on {formatPeriodDate(a.end)}, then
+                            subtract today’s spending.
+                          </p>
+                          {plan.income > 0 && (
+                            <p>
+                              Savings goal ·{" "}
+                              {Math.round((plan.savings / plan.income) * 100)}%
+                              of monthly income
+                            </p>
+                          )}
+                          <DrawerClose asChild>
+                            <Button variant="outline">Done</Button>
+                          </DrawerClose>
+                        </div>
+                      </DrawerContent>
+                    </Drawer>
                   </div>
                   <Button
                     variant="outline"
@@ -503,7 +584,7 @@ export function SpendingPlan(props: Props) {
                     onClick={() => open("setup")}
                   >
                     <SlidersHorizontalIcon />
-                    Edit plan
+                    Edit budget
                   </Button>
                 </div>
                 <strong
@@ -512,21 +593,24 @@ export function SpendingPlan(props: Props) {
                 >
                   {rp(a.daily)}
                 </strong>
-                <div className="text-sm">
-                  {a.free < 0 ? "Short by" : "Left until payday"} ·{" "}
-                  <b>{rp(Math.abs(a.free))}</b>
-                </div>
-                <p className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <CalendarDaysIcon className="size-4" />
-                  {a.days} {a.days === 1 ? "day" : "days"} until payday ·{" "}
-                  {formatPeriodDate(a.end)}
+                <p className="text-sm">
+                  {a.free < 0 ? (
+                    <strong className="text-destructive">
+                      Short by {rp(-a.free)}
+                    </strong>
+                  ) : (
+                    <>
+                      <b>{rp(a.free)}</b> until payday
+                    </>
+                  )}{" "}
+                  · {a.days} {a.days === 1 ? "day" : "days"} left
                 </p>
                 <Button
                   className="mt-auto"
                   disabled={hidden}
                   onClick={() => open("check")}
                 >
-                  Check purchase <ArrowRightIcon />
+                  Can I afford it? <ArrowRightIcon />
                 </Button>
                 {plan.wish && (
                   <button
@@ -539,73 +623,33 @@ export function SpendingPlan(props: Props) {
                   </button>
                 )}
               </div>
-              <div className="grid content-start gap-3 text-sm">
-                <details>
-                  <summary className="cursor-pointer font-medium">
-                    How this works
-                  </summary>
-                  <div className="grid gap-1 pt-2 text-xs text-muted-foreground">
-                    <p>
-                      Estimated balance {rp(a.funds)} · Set aside{" "}
-                      {rp(a.reserved)}
-                    </p>
-                    <p>
-                      Balance on {formatPeriodDate(plan.start)} ·{" "}
-                      {rp(plan.funds)}
-                    </p>
-                    <p>
-                      Savings {rp(plan.savings)} · Minimum {rp(plan.floor)}
-                    </p>
-                    {a.bills.map((b, i) => (
-                      <p key={i}>
-                        {formatPeriodDate(b.date)} · {b.name} · {rp(b.amount)}{" "}
-                        {b.paid ? "· Paid" : b.date < today ? "· Overdue" : ""}
-                      </p>
-                    ))}
-                    <p>
-                      Your balance includes transactions since setup through
-                      today. We subtract savings, your minimum balance and
-                      unpaid bills due before payday. We divide what was left
-                      this morning by the days remaining, then subtract today’s
-                      spending.
-                    </p>
-                    {plan.income > 0 && (
-                      <p>
-                        Planned savings rate ·{" "}
-                        {Math.round((plan.savings / plan.income) * 100)}% of
-                        monthly income
-                      </p>
-                    )}
-                  </div>
-                </details>
+              <div className="grid content-start gap-3 text-sm empty:hidden">
                 {plan.showPace && (
-                  <>
-                    <div className="flex justify-between">
-                      <b>Spending pace</b>
-                      <span>
-                        {a.pace}% spent · {a.elapsed}% of time passed
-                      </span>
-                    </div>
-                    <Progress value={a.pace} aria-label="Spending pace" />
-                    <details>
-                      <summary className="cursor-pointer text-xs text-muted-foreground">
-                        Plan score {health}/100 ·{" "}
-                        {a.pace > a.elapsed
+                  <details>
+                    <summary className="cursor-pointer font-medium">
+                      {a.free < 0
+                        ? "Not enough for bills and savings"
+                        : a.pace > a.elapsed
                           ? "Spending faster than planned"
-                          : "On track"}
-                      </summary>
-                      <p className="pt-1 text-xs">
-                        Start at 100. Lose one point for each percentage point
-                        spent ahead of schedule, including paid bills. Lose 50
-                        if you can’t cover the money set aside.
+                          : "Spending on track"}
+                    </summary>
+                    <div className="grid gap-2 pt-2 text-xs text-muted-foreground">
+                      <p>
+                        {a.pace}% spent · {a.elapsed}% of the way to payday
                       </p>
-                    </details>
-                  </>
+                      <Progress value={a.pace} aria-label="Budget spent" />
+                      <p>
+                        Plan score {health}/100 · You lose one point per
+                        percentage point spent ahead of schedule, including paid
+                        bills, and 50 if you can’t cover what you set aside.
+                      </p>
+                    </div>
+                  </details>
                 )}
                 {plan.showHabits && (
                   <details className="border-t pt-3 text-xs text-muted-foreground [&_p]:mt-1">
                     <summary className="cursor-pointer text-sm font-medium text-foreground">
-                      Spent in 7 days · {rp(history.spent)}
+                      Last 7 days · {rp(history.spent)}
                     </summary>
                     <p>
                       {history.comparable && history.previous > 0
@@ -628,10 +672,10 @@ export function SpendingPlan(props: Props) {
                     )}
                     {history.tracked >= 3 && (
                       <p>
-                        At {rp(history.daily)}/day, projected before payday{" "}
-                        {rp(projected)}.{" "}
+                        At {rp(history.daily)} a day, you’d have {rp(projected)}{" "}
+                        left before payday.{" "}
                         {projected < 0
-                          ? "Reduce spending toward " + rp(a.daily) + " today."
+                          ? "Aim to spend at most " + rp(a.daily) + " today."
                           : ""}
                       </p>
                     )}
@@ -644,13 +688,13 @@ export function SpendingPlan(props: Props) {
               <div>
                 <h2 className="font-semibold">
                   {plan
-                    ? "Time to refresh your balance"
+                    ? "How much do you have now?"
                     : "How much can I spend today?"}
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {plan
                     ? "Use what you have now, even if payday is late."
-                    : "Plan for bills and savings until payday."}
+                    : "Set aside bills and savings first."}
                 </p>
               </div>
               <Button
@@ -658,7 +702,7 @@ export function SpendingPlan(props: Props) {
                 onClick={() => open("setup")}
               >
                 <WalletIcon />
-                {plan ? "Renew plan" : "Set up spending plan"}
+                {plan ? "Update daily budget" : "Set up daily budget"}
               </Button>
             </div>
           )}
@@ -673,11 +717,11 @@ export function SpendingPlan(props: Props) {
         <DialogContent className="max-h-[88dvh] overflow-y-auto sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
-              {panel === "setup" ? "Spending plan" : "Check purchase"}
+              {panel === "setup" ? "Daily budget" : "Can I afford it?"}
             </DialogTitle>
             <DialogDescription>
               {panel === "setup"
-                ? "Use your balance today. Coin won’t add your salary automatically."
+                ? "Enter what you have today. Coin won’t add your salary automatically."
                 : "Checking a price won’t add a transaction."}
             </DialogDescription>
           </DialogHeader>

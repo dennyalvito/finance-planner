@@ -40,54 +40,40 @@ import type { CoinView } from "@/features/finance/finance-view-types"
 export const navigation: Array<{
   view: CoinView
   label: string
-  shortLabel: string
   to: string
   icon: LucideIcon
 }> = [
   {
     view: "overview",
-    label: "Overview",
-    shortLabel: "Home",
+    label: "Home",
     to: "/",
     icon: LayoutDashboardIcon,
   },
   {
     view: "transactions",
-    label: "Transactions",
-    shortLabel: "Activity",
+    label: "History",
     to: "/transactions",
     icon: CalendarDaysIcon,
   },
   {
     view: "budgets",
     label: "Budgets",
-    shortLabel: "Budgets",
     to: "/budgets",
     icon: GaugeIcon,
   },
   {
     view: "preferences",
-    label: "Preferences",
-    shortLabel: "Preferences",
+    label: "Settings",
     to: "/preferences",
     icon: Settings2Icon,
   },
   {
     view: "profile",
     label: "Profile",
-    shortLabel: "Profile",
     to: "/profile",
     icon: UserRoundIcon,
   },
 ]
-
-export const pageTitles: Record<CoinView, string> = {
-  overview: "Overview",
-  transactions: "Transactions",
-  budgets: "Budgets",
-  preferences: "Preferences",
-  profile: "Profile",
-}
 
 export function getView(pathname: string): CoinView {
   if (pathname.startsWith("/transactions")) return "transactions"
@@ -248,7 +234,7 @@ export function AppHeader({
 }) {
   const auth = useAuth()
   const cloudWorkspace = auth.status === "authenticated"
-  const title = pageTitles[view]
+  const title = navigation.find((item) => item.view === view)?.label
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center border-b bg-background/90 px-4 backdrop-blur-xl sm:px-6 xl:px-8">
@@ -349,7 +335,7 @@ function DockLink({
           active && "-translate-y-0.5 stroke-[2.5] text-primary"
         )}
       />
-      <span className="truncate">{item.shortLabel}</span>
+      <span className="truncate">{item.label}</span>
     </Link>
   )
 }

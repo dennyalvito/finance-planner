@@ -181,7 +181,7 @@ export function TransactionsView({
     if (row.type !== "expense") continue
     const label =
       group === "merchant"
-        ? row.merchant || "No merchant"
+        ? row.merchant || "No store or person"
         : categoryNames.get(row.categoryId) || "Other"
     totals.set(label, (totals.get(label) ?? 0) + row.amount)
   }
@@ -191,7 +191,7 @@ export function TransactionsView({
         <Card>
           <CardContent className="grid gap-4">
             <div className="flex items-center justify-between">
-              <h2 className="font-semibold">Activity</h2>
+              <h2 className="font-semibold">History</h2>
               <Button
                 variant="outline"
                 size="sm"
@@ -206,7 +206,7 @@ export function TransactionsView({
                 }}
               >
                 <CalendarDaysIcon />
-                {calendar ? "All activity" : "Calendar"}
+                {calendar ? "All transactions" : "Calendar"}
               </Button>
             </div>
             {calendar && (
@@ -239,17 +239,17 @@ export function TransactionsView({
         </CardHeader>
         <CardContent className="grid grid-cols-3 gap-3">
           <TransactionSummaryMetric
-            label="Money in"
+            label="Income"
             value={summary.income}
             tone="positive"
           />
           <TransactionSummaryMetric
-            label="Money out"
+            label="Expenses"
             value={summary.expenses}
             tone="negative"
           />
           <TransactionSummaryMetric
-            label="Net change"
+            label="Difference"
             value={summary.net}
             tone={
               summary.net > 0
@@ -264,9 +264,6 @@ export function TransactionsView({
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Transaction history</CardTitle>
-        </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="relative">
             <SearchIcon
@@ -279,7 +276,7 @@ export function TransactionsView({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               aria-label="Search transactions"
-              placeholder="Merchant, category, note or amount"
+              placeholder="Search transactions"
             />
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -339,16 +336,16 @@ export function TransactionsView({
               </select>
               <Input
                 type={hidden ? "password" : "text"}
-                aria-label="Minimum amount"
-                placeholder="Min IDR"
+                aria-label="Min amount"
+                placeholder="Min amount"
                 inputMode="numeric"
                 value={minimum}
                 onChange={(e) => setMinimum(e.target.value.replace(/\D/g, ""))}
               />
               <Input
                 type={hidden ? "password" : "text"}
-                aria-label="Maximum amount"
-                placeholder="Max IDR"
+                aria-label="Max amount"
+                placeholder="Max amount"
                 inputMode="numeric"
                 value={maximum}
                 onChange={(e) => setMaximum(e.target.value.replace(/\D/g, ""))}
@@ -367,7 +364,7 @@ export function TransactionsView({
               onToggle={(e) => showBreakdown(e.currentTarget.open)}
             >
               <summary className="cursor-pointer font-medium">
-                Spending breakdown
+                Spending by store or category
               </summary>
               <div className="my-3 flex gap-2">
                 {(["merchant", "category"] as const).map((k) => (
@@ -377,7 +374,7 @@ export function TransactionsView({
                     variant={group === k ? "default" : "outline"}
                     onClick={() => setGroup(k)}
                   >
-                    By {k}
+                    {k === "merchant" ? "Store or person" : "Category"}
                   </Button>
                 ))}
               </div>
@@ -461,7 +458,7 @@ export function TransactionsView({
                           })
                         }}
                       >
-                        Repeat today
+                        Add again
                       </Button>
                     )}
                   </div>

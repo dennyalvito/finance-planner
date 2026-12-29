@@ -8,7 +8,7 @@ test("searches a saved merchant and exports only the active ledger", async ({
   await page.locator('[data-app-ready="true"]').waitFor()
   await page.getByTestId("add-transaction-desktop").click()
   await page.getByLabel("Amount in IDR").fill("47000")
-  await page.getByLabel("Merchant", { exact: true }).fill("Maple Cafe")
+  await page.getByLabel("Store or person", { exact: true }).fill("Maple Cafe")
   await page.getByLabel("Note", { exact: true }).fill("=SUM(1,2)")
   await page
     .getByRole("dialog")

@@ -188,12 +188,12 @@ function CoinAppShell({ finance }: { finance: ReturnType<typeof useFinance> }) {
   const { openTransaction } = useTransactionOverlay()
   const appReady = isInteractive && !finance.isLoading
   const showReadOnlyMessage = useCallback(() => {
-    toast.error("Account data is read-only while offline.")
+    toast.error("Connect to the internet to make changes.")
   }, [])
   const openEditableTransaction = useCallback(
     (transaction?: FinanceTransaction, preset?: Preset) => {
       if (hidden && (transaction || preset?.amount))
-        return void toast.info("Show amounts to edit a transaction.")
+        return void toast.info("Show amounts to edit or repeat a transaction.")
       if (!finance.canMutate) {
         showReadOnlyMessage()
         return
@@ -225,7 +225,11 @@ function CoinAppShell({ finance }: { finance: ReturnType<typeof useFinance> }) {
         toast.success("Signed out. Guest data stays on this device.")
       })
       .catch((error: unknown) => {
-        toast.error(error instanceof Error ? error.message : "Sign-out failed.")
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : "Couldn’t sign out. Try again."
+        )
       })
   }, [signOut])
   const contextValue = useMemo(

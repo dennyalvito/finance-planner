@@ -156,7 +156,9 @@ test.describe("authenticated cloud workspace", () => {
       await page.locator('[data-app-ready="true"]').waitFor()
       await page.getByTestId("add-transaction-desktop").click()
       await page.getByLabel("Amount in IDR").fill("35000")
-      await page.getByLabel("Merchant", { exact: true }).fill("Maple Cafe")
+      await page
+        .getByLabel("Store or person", { exact: true })
+        .fill("Maple Cafe")
       await page.getByLabel("Note", { exact: true }).fill(note)
       await page
         .getByRole("dialog")
@@ -168,7 +170,7 @@ test.describe("authenticated cloud workspace", () => {
         [storageKey, data.session] as const
       )
       await page.goto("/preferences")
-      const review = page.getByRole("button", { name: "Review guest data" })
+      const review = page.getByRole("button", { name: "Import guest data" })
       await review.click()
       await expect(page.getByText("Maple Cafe")).toBeVisible()
       await page.getByRole("button", { name: "Cancel" }).click()
@@ -180,7 +182,7 @@ test.describe("authenticated cloud workspace", () => {
       expect(await lookup()).toMatchObject([{ merchant: "Maple Cafe" }])
       await review.click()
       await expect(confirm).toBeDisabled()
-      await expect(page.getByText(/Skipped 1 already saved/)).toBeVisible()
+      await expect(page.getByText(/1 already saved/)).toBeVisible()
     } finally {
       await client.from("transactions").delete().eq("note", note)
     }
@@ -237,14 +239,12 @@ test.describe("authenticated cloud workspace", () => {
     ).toBe(false)
 
     await context.setOffline(true)
-    await expect(page.getByText("Viewing previously loaded data")).toBeVisible()
+    await expect(page.getByText("You’re offline")).toBeVisible()
     await expect(page.getByText(cloudNote)).toBeVisible()
     await expect(page.getByTestId("add-transaction-desktop")).toBeDisabled()
 
     await context.setOffline(false)
-    await expect(page.getByText("Viewing previously loaded data")).toHaveCount(
-      0
-    )
+    await expect(page.getByText("You’re offline")).toHaveCount(0)
     await expect(page.getByTestId("add-transaction-desktop")).toBeEnabled()
 
     const { error: cleanupError } = await client
@@ -288,9 +288,9 @@ test("keeps a saved account plan separate from device storage", async ({
     await expect(
       page.getByText("Signed-in account", { exact: true }).first()
     ).toBeVisible()
-    await page.getByRole("button", { name: "Set up spending plan" }).click()
-    await page.getByLabel("Current balance").fill("3141592")
-    await page.getByRole("button", { name: "Save plan" }).click()
+    await page.getByRole("button", { name: "Set up daily budget" }).click()
+    await page.getByLabel("Money I have").fill("3141592")
+    await page.getByRole("button", { name: "Save budget" }).click()
     await expect(page.getByTestId("daily-allowance")).toBeVisible()
     await page.reload()
     await page.locator('[data-app-ready="true"]').waitFor()
@@ -310,7 +310,7 @@ test("keeps a saved account plan separate from device storage", async ({
     await page.goto("/")
     await page.locator('[data-app-ready="true"]').waitFor()
     await expect(
-      page.getByRole("button", { name: "Set up spending plan" })
+      page.getByRole("button", { name: "Set up daily budget" })
     ).toBeVisible()
   } finally {
     await client.from("spending_plans").delete().eq("user_id", user.id)
