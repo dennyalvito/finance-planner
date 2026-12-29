@@ -130,7 +130,7 @@ export function CoinSidebar({
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Workspace</SidebarGroupLabel>
+          <SidebarGroupLabel>Menu</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu className="gap-1">
               {navigation.map((item) => {
@@ -186,8 +186,8 @@ export function CoinSidebar({
           </p>
           <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
             {cloudWorkspace
-              ? "Your ledger is stored in your private account."
-              : "Your guest ledger stays in this browser."}
+              ? "Saved to your Coin account."
+              : "Guest data stays in this browser."}
           </p>
         </div>
         <SidebarMenu className="gap-1">
@@ -263,9 +263,6 @@ export function AppHeader({
         <Separator orientation="vertical" className="hidden h-5 md:block" />
         <div className="hidden min-w-0 md:block">
           <h1 className="truncate text-sm font-medium">{title}</h1>
-          <p className="truncate text-xs text-muted-foreground">
-            A clear view of what you record
-          </p>
         </div>
       </div>
       <div className="flex items-center gap-1 sm:gap-2">

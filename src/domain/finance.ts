@@ -1,3 +1,5 @@
+import type { DateRange } from "./period"
+
 export type TransactionType = "income" | "expense"
 
 export type Category = {
@@ -106,31 +108,37 @@ export function monthKey(date: Date | string) {
 
 export function buildCashFlowSeries(
   transactions: FinanceTransaction[],
-  count = 6,
-  now = new Date()
+  { from, to }: DateRange
 ): CashFlowPoint[] {
-  const points = Array.from({ length: count }, (_, index) => {
-    const date = new Date(
-      now.getFullYear(),
-      now.getMonth() - (count - 1 - index),
-      1
-    )
-    return {
-      key: monthKey(date),
-      label: date.toLocaleDateString("id-ID", { month: "short" }),
+  const cursor = new Date(from)
+  const end = new Date(to)
+  const daily = end.getTime() - cursor.getTime() < 62 * 86400000
+  const keyLength = daily ? 10 : 7
+  const labels = new Intl.DateTimeFormat("id-ID", {
+    timeZone: "UTC",
+    month: "short",
+    day: daily ? "numeric" : undefined,
+    year: from.slice(0, 4) !== to.slice(0, 4) ? "2-digit" : undefined,
+  })
+  const points = new Map<string, CashFlowPoint>()
+  if (!daily) cursor.setUTCDate(1)
+  while (cursor <= end) {
+    const key = cursor.toISOString().slice(0, keyLength)
+    points.set(key, {
+      key,
+      label: labels.format(cursor),
       income: 0,
       expense: 0,
-    }
-  })
-  const byMonth = new Map(points.map((point) => [point.key, point]))
-
-  for (const transaction of transactions) {
-    const point = byMonth.get(monthKey(transaction.date))
-    if (!point) continue
-    point[transaction.type] += transaction.amount
+    })
+    if (daily) cursor.setUTCDate(cursor.getUTCDate() + 1)
+    else cursor.setUTCMonth(cursor.getUTCMonth() + 1)
   }
-
-  return points
+  for (const transaction of transactions) {
+    if (transaction.date < from || transaction.date > to) continue
+    const point = points.get(transaction.date.slice(0, keyLength))
+    if (point) point[transaction.type] += transaction.amount
+  }
+  return Array.from(points.values())
 }
 
 export function buildCategorySpending(

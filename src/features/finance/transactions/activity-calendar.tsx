@@ -1,11 +1,8 @@
+import { useMoneyDisplay } from "@/features/finance/money-display"
 import { useState } from "react"
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import {
-  formatCompactRupiah,
-  formatRupiah,
-  summarizeLedger,
-} from "@/domain/finance"
+import { summarizeLedger } from "@/domain/finance"
 import type { FinanceTransaction } from "@/domain/finance"
 import { dateKey } from "@/domain/period"
 import { monthDate } from "@/domain/wellbeing"
@@ -63,6 +60,7 @@ export function ActivityCalendar({
   selected: string
   add?: (day: string) => void
 }) {
+  const { formatRupiah, formatCompactRupiah } = useMoneyDisplay()
   const today = dateKey(new Date())
   const [month, setMonth] = useState((selected || today).slice(0, 7))
   const offset = (new Date(month + "-01T00:00:00Z").getUTCDay() + 6) % 7

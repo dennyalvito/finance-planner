@@ -212,11 +212,7 @@ export function TransactionDialog({
         reference: transaction?.reference,
         note: note.trim(),
       })
-      toast.success(transaction ? "Transaction updated" : "Transaction added", {
-        description: transaction
-          ? "Your changes are reflected across the ledger."
-          : "Your ledger has been updated.",
-      })
+      toast.success(transaction ? "Transaction updated" : "Transaction added")
       reset()
       onOpenChange(false)
     } catch (error) {
@@ -501,9 +497,7 @@ export function TransactionDialog({
               aria-invalid={amountInvalid}
               autoFocus
             />
-            <FieldDescription>
-              Enter whole rupiah without decimal values.
-            </FieldDescription>
+            <FieldDescription>Whole rupiah only.</FieldDescription>
             {amountInvalid && (
               <FieldError>
                 Enter a positive amount up to Rp9.007.199.254.740.991.
@@ -601,10 +595,8 @@ export function TransactionDialog({
             <DrawerTitle>
               {transaction ? "Edit transaction" : "Add transaction"}
             </DrawerTitle>
-            <DrawerDescription>
-              {transaction
-                ? "Update the details for this ledger entry."
-                : "Amount and category are all you need."}
+            <DrawerDescription className="sr-only">
+              Enter the amount and category.
             </DrawerDescription>
           </DrawerHeader>
           {form}
@@ -634,10 +626,8 @@ export function TransactionDialog({
           <DialogTitle>
             {transaction ? "Edit transaction" : "Add a transaction"}
           </DialogTitle>
-          <DialogDescription>
-            {transaction
-              ? "Update this entry without changing its place in the ledger."
-              : "Record money moving in or out of the unified ledger."}
+          <DialogDescription className="sr-only">
+            Enter the amount and category.
           </DialogDescription>
         </DialogHeader>
         {form}

@@ -39,14 +39,26 @@ describe("finance domain", () => {
     })
   })
 
-  it("builds a stable six-month cash-flow series", () => {
+  it("includes both ends of a custom range and fills days without purchases", () => {
+    const rows = ["2026-06-29", "2026-06-30", "2026-07-02", "2026-07-03"].map(
+      (date) => transaction({ date })
+    )
+    const range = { from: "2026-06-30", to: "2026-07-02" }
+    expect(buildCashFlowSeries(rows, range).map((p) => p.expense)).toEqual([
+      100000, 0, 100000,
+    ])
+    expect(
+      buildCashFlowSeries(rows, { ...range, to: range.from })
+    ).toHaveLength(1)
+  })
+
+  it("builds monthly totals over long periods", () => {
     const series = buildCashFlowSeries(
       [
         transaction({ type: "income", amount: 4_000_000 }),
         transaction({ id: "transaction-2", date: "2026-06-08" }),
       ],
-      2,
-      new Date(2026, 6, 21)
+      { from: "2026-06-01", to: "2026-08-31" }
     )
 
     expect(
@@ -58,6 +70,7 @@ describe("finance domain", () => {
     ).toEqual([
       { key: "2026-06", income: 0, expense: 100_000 },
       { key: "2026-07", income: 4_000_000, expense: 0 },
+      { key: "2026-08", income: 0, expense: 0 },
     ])
   })
 

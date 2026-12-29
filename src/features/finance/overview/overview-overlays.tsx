@@ -1,6 +1,7 @@
+import { useMoneyDisplay } from "@/features/finance/money-display"
 import { startTransition, useEffect, useState } from "react"
 import type { ReactNode } from "react"
-import { Calendar } from "@/components/ui/calendar"
+import { PeriodDateDialog } from "../period-date-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -30,7 +31,6 @@ import { Progress } from "@/components/ui/progress"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { formatCompactRupiah } from "@/domain/finance"
 import type {
   Category,
   CategoryCashFlow,
@@ -39,8 +39,6 @@ import type {
 } from "@/domain/finance"
 import { TransactionsView } from "@/features/finance/transactions/transaction-history"
 import {
-  dateFromKey,
-  dateKey,
   formatPeriodDate,
   periodOptions,
 } from "@/features/finance/finance-view-types"
@@ -67,6 +65,7 @@ export function CategoryFlowLegend({
   items: CategoryCashFlow[]
   limit?: number
 }) {
+  const { formatCompactRupiah } = useMoneyDisplay()
   if (!items.length) {
     return (
       <p className="text-xs leading-relaxed text-muted-foreground">
@@ -225,6 +224,7 @@ export function CategoryDetailOverlay({
   categoryFlow: CategoryCashFlow[]
   summary: LedgerSummary
 }) {
+  const { formatCompactRupiah } = useMoneyDisplay()
   const income = categoryFlow.filter((item) => item.type === "income")
   const expenses = categoryFlow.filter((item) => item.type === "expense")
 
@@ -272,6 +272,7 @@ function CategoryBreakdownSection({
   title: string
   items: CategoryCashFlow[]
 }) {
+  const { formatCompactRupiah } = useMoneyDisplay()
   const total = items.reduce((sum, item) => sum + item.value, 0)
 
   return (
@@ -381,8 +382,8 @@ export function ActivityHistoryOverlay({
     <ResponsiveOverlay
       open={open}
       onOpenChange={onOpenChange}
-      title="Ledger activity"
-      description="Review, filter, edit, or delete every recorded entry."
+      title="Transaction history"
+      description="Search or edit transactions."
       className="pb-4"
     >
       {open && contentReady ? (
@@ -408,7 +409,7 @@ function ActivityHistoryPlaceholder() {
   return (
     <div
       className="flex flex-col gap-6"
-      aria-label="Loading ledger activity"
+      aria-label="Loading transactions"
       role="status"
     >
       <Skeleton className="h-30 rounded-xl" />
@@ -474,9 +475,7 @@ export function PeriodFilterDrawer({
         >
           <DrawerHeader className="shrink-0 pb-3">
             <DrawerTitle>Choose a period</DrawerTitle>
-            <DrawerDescription>
-              The summary, category chart, and recent activity update together.
-            </DrawerDescription>
+            <DrawerDescription>Choose a date range.</DrawerDescription>
           </DrawerHeader>
           <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <ToggleGroup
@@ -588,9 +587,7 @@ function PeriodFilterDialog({
         >
           <DialogHeader>
             <DialogTitle>Choose a period</DialogTitle>
-            <DialogDescription>
-              The summary, category chart, and recent activity update together.
-            </DialogDescription>
+            <DialogDescription>Choose a date range.</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-4 px-4 pb-4">
             <ToggleGroup
@@ -693,76 +690,5 @@ function DateRangeButtons({
         </span>
       </Button>
     </div>
-  )
-}
-
-function PeriodDateDialog({
-  field,
-  customRange,
-  onFieldChange,
-  onCustomRangeChange,
-}: {
-  field: "from" | "to" | null
-  customRange: DateRange
-  onFieldChange: (field: "from" | "to" | null) => void
-  onCustomRangeChange: (range: DateRange) => void
-}) {
-  const today = new Date()
-  const fromDate = dateFromKey(customRange.from)
-  const selectedDate = field ? dateFromKey(customRange[field]) : undefined
-  const disabledDates =
-    field === "to" && fromDate
-      ? [{ before: fromDate }, { after: today }]
-      : { after: today }
-
-  const selectDate = (date: Date | undefined) => {
-    if (!date || !field) return
-    const selectedKey = dateKey(date)
-
-    if (field === "from") {
-      onCustomRangeChange({
-        from: selectedKey,
-        to:
-          customRange.to && customRange.to >= selectedKey ? customRange.to : "",
-      })
-    } else {
-      onCustomRangeChange({ ...customRange, to: selectedKey })
-    }
-
-    onFieldChange(null)
-  }
-
-  return (
-    <Dialog
-      open={field !== null}
-      onOpenChange={(nextOpen) => {
-        if (!nextOpen) onFieldChange(null)
-      }}
-    >
-      <DialogContent
-        data-testid="period-date-dialog"
-        className="w-auto max-w-[calc(100%-1.5rem)] gap-3"
-      >
-        <DialogHeader>
-          <DialogTitle>
-            Select {field === "to" ? "to" : "from"} date
-          </DialogTitle>
-          <DialogDescription>
-            Use the month and year menus to move quickly.
-          </DialogDescription>
-        </DialogHeader>
-        <Calendar
-          mode="single"
-          selected={selectedDate}
-          defaultMonth={selectedDate ?? fromDate ?? today}
-          onSelect={selectDate}
-          captionLayout="dropdown"
-          startMonth={new Date(2000, 0, 1)}
-          endMonth={today}
-          disabled={disabledDates}
-          className="mx-auto"
-        />
-      </DialogContent>
-    </Dialog>
   )
 }

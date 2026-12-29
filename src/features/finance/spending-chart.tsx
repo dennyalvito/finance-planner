@@ -1,3 +1,4 @@
+import { useMoneyDisplay } from "@/features/finance/money-display"
 import { Pie, PieChart } from "recharts"
 
 import {
@@ -6,7 +7,6 @@ import {
   ChartTooltipContent,
 } from "@/components/ui/chart"
 import type { ChartConfig } from "@/components/ui/chart"
-import { formatCompactRupiah } from "@/domain/finance"
 import type { CategorySpending } from "@/domain/finance"
 import { cn } from "@/lib/utils"
 
@@ -44,6 +44,7 @@ export function SpendingChart({
   centerTone?: "default" | "positive" | "negative"
   emptyLabel?: string
 }) {
+  const { formatCompactRupiah } = useMoneyDisplay()
   const total = data.reduce((sum, item) => sum + item.value, 0)
   const chartData = data.slice(0, 5).map((item, index) => ({
     ...item,

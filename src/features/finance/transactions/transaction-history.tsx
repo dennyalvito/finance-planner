@@ -1,9 +1,10 @@
+import { useMoneyDisplay } from "@/features/finance/money-display"
 import { ActivityCalendar } from "./activity-calendar"
 import type { Plan } from "@/domain/wellbeing"
 import { Input } from "@/components/ui/input"
 import { matchesTransaction } from "@/domain/ledger"
 import { useEffect, useMemo, useState } from "react"
-import { Calendar } from "@/components/ui/calendar"
+import { PeriodDateDialog } from "../period-date-dialog"
 import { Button } from "@/components/ui/button"
 import {
   Card,
@@ -46,11 +47,7 @@ import {
   ReceiptTextIcon,
 } from "lucide-react"
 
-import {
-  formatCompactRupiah,
-  formatRupiah,
-  summarizeLedger,
-} from "@/domain/finance"
+import { summarizeLedger } from "@/domain/finance"
 import type {
   NewTransaction,
   Category,
@@ -59,7 +56,6 @@ import type {
 import { useIsMobile } from "@/hooks/use-mobile"
 import { cn } from "@/lib/utils"
 import {
-  dateFromKey,
   dateKey,
   formatPeriodDate,
   getPeriodLabel,
@@ -97,6 +93,7 @@ export function TransactionsView({
   embedded?: boolean
   progressive?: boolean
 }) {
+  const { formatRupiah, hidden } = useMoneyDisplay()
   const [breakingDown, showBreakdown] = useState(false)
   const [selected, select] = useState<FinanceTransaction>()
   const [calendar, setCalendar] = useState(false)
@@ -236,8 +233,8 @@ export function TransactionsView({
         <CardHeader>
           <CardTitle>{dateLabel}</CardTitle>
           <CardDescription>
-            {visible.length} {visible.length === 1 ? "entry" : "entries"} in
-            this view.
+            {visible.length}{" "}
+            {visible.length === 1 ? "transaction" : "transactions"}
           </CardDescription>
         </CardHeader>
         <CardContent className="grid grid-cols-3 gap-3">
@@ -268,10 +265,7 @@ export function TransactionsView({
 
       <Card>
         <CardHeader>
-          <CardTitle>Ledger activity</CardTitle>
-          <CardDescription>
-            Grouped by date, with the newest entries first.
-          </CardDescription>
+          <CardTitle>Transaction history</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="relative">
@@ -344,6 +338,7 @@ export function TransactionsView({
                 ))}
               </select>
               <Input
+                type={hidden ? "password" : "text"}
                 aria-label="Minimum amount"
                 placeholder="Min IDR"
                 inputMode="numeric"
@@ -351,6 +346,7 @@ export function TransactionsView({
                 onChange={(e) => setMinimum(e.target.value.replace(/\D/g, ""))}
               />
               <Input
+                type={hidden ? "password" : "text"}
                 aria-label="Maximum amount"
                 placeholder="Max IDR"
                 inputMode="numeric"
@@ -499,7 +495,7 @@ export function TransactionsView({
                 <EmptyDescription>
                   {transactions.length
                     ? "Try another search or change the filters."
-                    : "Add your first entry to begin the ledger."}
+                    : "Add your first transaction."}
                 </EmptyDescription>
               </EmptyHeader>
               <EmptyContent>
@@ -520,7 +516,7 @@ export function TransactionsView({
         {transactions.some((transaction) => transaction.isDemo) && (
           <CardFooter className="justify-between">
             <span className="text-sm text-muted-foreground">
-              These examples disappear after your first entry.
+              These examples disappear after your first transaction.
             </span>
             <Button
               variant="ghost"
@@ -560,6 +556,7 @@ function TransactionSummaryMetric({
   tone: "positive" | "negative" | "neutral"
   signed?: boolean
 }) {
+  const { formatRupiah, formatCompactRupiah } = useMoneyDisplay()
   return (
     <div className="min-w-0">
       <p className="text-xs text-muted-foreground">{label}</p>
@@ -623,6 +620,8 @@ function TransactionDateFilter({
         onValueChange={(value) => {
           if (!value) return
           const nextPeriod = value as TransactionPeriod
+          if (nextPeriod === "custom" && draftPeriod !== "custom")
+            setDraftRange({ from: "", to: "" })
           setDraftPeriod(nextPeriod)
 
           if (nextPeriod !== "custom") {
@@ -698,9 +697,7 @@ function TransactionDateFilter({
           <DrawerContent data-testid="transaction-date-filter">
             <DrawerHeader>
               <DrawerTitle>Filter by date</DrawerTitle>
-              <DrawerDescription>
-                Choose the part of your ledger you want to review.
-              </DrawerDescription>
+              <DrawerDescription>Choose a date range.</DrawerDescription>
             </DrawerHeader>
             {controls}
           </DrawerContent>
@@ -724,9 +721,7 @@ function TransactionDateFilter({
         >
           <DialogHeader>
             <DialogTitle>Filter by date</DialogTitle>
-            <DialogDescription>
-              Choose the part of your ledger you want to review.
-            </DialogDescription>
+            <DialogDescription>Choose a date range.</DialogDescription>
           </DialogHeader>
           {controls}
         </DialogContent>
@@ -738,76 +733,5 @@ function TransactionDateFilter({
         onCustomRangeChange={setDraftRange}
       />
     </>
-  )
-}
-
-function PeriodDateDialog({
-  field,
-  customRange,
-  onFieldChange,
-  onCustomRangeChange,
-}: {
-  field: "from" | "to" | null
-  customRange: DateRange
-  onFieldChange: (field: "from" | "to" | null) => void
-  onCustomRangeChange: (range: DateRange) => void
-}) {
-  const today = new Date()
-  const fromDate = dateFromKey(customRange.from)
-  const selectedDate = field ? dateFromKey(customRange[field]) : undefined
-  const disabledDates =
-    field === "to" && fromDate
-      ? [{ before: fromDate }, { after: today }]
-      : { after: today }
-
-  const selectDate = (date: Date | undefined) => {
-    if (!date || !field) return
-    const selectedKey = dateKey(date)
-
-    if (field === "from") {
-      onCustomRangeChange({
-        from: selectedKey,
-        to:
-          customRange.to && customRange.to >= selectedKey ? customRange.to : "",
-      })
-    } else {
-      onCustomRangeChange({ ...customRange, to: selectedKey })
-    }
-
-    onFieldChange(null)
-  }
-
-  return (
-    <Dialog
-      open={field !== null}
-      onOpenChange={(nextOpen) => {
-        if (!nextOpen) onFieldChange(null)
-      }}
-    >
-      <DialogContent
-        data-testid="period-date-dialog"
-        className="w-auto max-w-[calc(100%-1.5rem)] gap-3"
-      >
-        <DialogHeader>
-          <DialogTitle>
-            Select {field === "to" ? "to" : "from"} date
-          </DialogTitle>
-          <DialogDescription>
-            Use the month and year menus to move quickly.
-          </DialogDescription>
-        </DialogHeader>
-        <Calendar
-          mode="single"
-          selected={selectedDate}
-          defaultMonth={selectedDate ?? fromDate ?? today}
-          onSelect={selectDate}
-          captionLayout="dropdown"
-          startMonth={new Date(2000, 0, 1)}
-          endMonth={today}
-          disabled={disabledDates}
-          className="mx-auto"
-        />
-      </DialogContent>
-    </Dialog>
   )
 }
