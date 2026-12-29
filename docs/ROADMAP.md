@@ -40,3 +40,24 @@ Before merging into main, apply 20260910120000_ledger_import.sql in staging, run
 2. Add available funds, payday, reserved bills and savings commitments before computing daily allowances and purchase scenarios.
 3. Expand the mobile UI with a financial calendar, receipt and screenshot review, then opt-in weekly insights.
 4. Keep the web app and add Capacitor for Android widgets. Define an opt-in summary cache with an expiry and logout cleanup before enabling widgets.
+
+## Epics 2 and 3 · Daily spending and activity
+
+- **Home** offers an optional plan. Confirm the current amount available across the accounts you track. Enter monthly income only to compare the planned savings rate. The app never adds income on a schedule. Record received income before confirming the new balance.
+- **Check purchase** runs a simulation. Save one idea or review a draft. Only submitting the expense changes the ledger.
+- **Activity** opens the searchable ledger. Calendar shows daily totals, intensity, scheduled monthly bills and payday. Pick a date to filter entries and add one for that day. Tap a transaction name to inspect, edit or repeat it. Repeated purchases use today's date and a new identity.
+- **Budgets** supports read-only month history. The header eye hides financial details until revealed or reloaded. The profile avatar opens account settings.
+
+### Calculation rules
+
+The device calendar determines today. For payday 29–31, use the last day of shorter months. The plan expires at the start of payday. Renew it with the actual funds available, even when income is late. The confirmed amount already includes entries on the setup date. Later net ledger changes dated from setup through today adjust that balance. Reconcile the balance after importing historical data or entering previously accounted transactions.
+
+Subtract savings, minimum balance and unpaid scheduled bills due from setup through the day before payday. Mark a bill paid in Edit plan after recording the expense. The check mark releases its reserve without adding a second transaction. Daily allowance divides spendable funds at the start of today by remaining days including today, rounds down to whole rupiah and deducts recorded spending today. Negative allowances display as zero. A reserve shortfall is shown separately.
+
+The score measures spending pace against elapsed time since setup, with a penalty for a reserve shortfall. Weekly figures reflect recorded activity only. Projections use the recent daily average, exclude anticipated income and start with tomorrow. No external AI service receives the ledger.
+
+### Deployment
+
+Apply `20260911120000_spending_plans.sql` after the ledger migration before enabling account mode. Plans are stored separately per authenticated user under RLS. Guest plans stay in Dexie settings. Guest ledger imports and CSV/JSON ledger exports exclude plan settings. Preview defaults to guest mode.
+
+[Plan](screenshots/plan.png) · [Purchase check](screenshots/purchase.png) · [Calendar](screenshots/calendar.png)

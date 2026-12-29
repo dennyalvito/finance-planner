@@ -1,0 +1,92 @@
+import { test, expect } from "@playwright/test"
+
+test("plans on mobile without creating a salary and reviews a purchase before posting", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.clock.setFixedTime(new Date("2026-01-09T10:00:00Z"))
+  await page.goto("/")
+  const click = async (name: string) =>
+    page.getByRole("button", { name, exact: true }).click()
+  await click("Set up spending plan")
+  await page.getByLabel("Current balance").fill("5000000")
+  await page.getByLabel("Monthly income").fill("10000000")
+  await page.getByLabel("Savings reserve").fill("1000000")
+  await page.getByLabel("Minimum balance").fill("500000")
+  await click("Add bill")
+  await page.getByLabel("Bill name").fill("Rent")
+  await page.getByLabel("Bill amount").fill("1500000")
+  await page.getByLabel("Due day").fill("10")
+  await click("Save plan")
+  const amount = page.getByTestId("daily-allowance")
+  await expect(amount).toContainText("125.000")
+  await page.reload()
+  await expect(amount).toContainText("125.000")
+  await click("Hide amounts")
+  await expect(amount).toHaveCount(0)
+  await click("Reveal details")
+  await click("Check purchase")
+  await page.getByLabel("Purchase price").fill("800000")
+  await expect(page.getByText("Think twice")).toBeVisible()
+  await expect(page.getByText(/75.000/)).toBeVisible()
+  await click("Review expense")
+  await expect(page.locator("#transaction-amount")).toHaveValue("800.000")
+  await click("Save transaction")
+  await expect(amount).toContainText("Rp 0")
+  await page.getByRole("link", { name: "Activity" }).click()
+  await click("Calendar")
+  await click("2026-01-10")
+  await expect(page.getByText("Rent", { exact: true })).toBeVisible()
+  await click("Add on this date")
+  await expect(page.locator('input[type="date"]')).toHaveValue("2026-01-10")
+  await click("25k")
+  await click("Save transaction")
+  await expect(page.locator("[data-transaction-row]")).toHaveCount(1)
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth
+    )
+  ).toBe(true)
+  await page.clock.setFixedTime(new Date("2026-01-25T10:00:00Z"))
+  await page.goto("/")
+  await expect(page.getByText("Renew plan")).toBeVisible()
+  await expect(amount).toHaveCount(0)
+})
+
+test("opens details, repeats a merchant, and filters monthly activity", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto("/transactions")
+  await page.locator('[data-app-ready="true"]').waitFor()
+  const click = async (name: string) =>
+    page.getByRole("button", { name, exact: true }).click()
+  await page.getByTestId("add-transaction-mobile").click()
+  await click("50k")
+  await click("More details")
+  await page.getByLabel("Merchant", { exact: true }).fill("Kedai")
+  await click("Save transaction")
+  await click("View details for Kedai")
+  await click("Repeat today")
+  await expect(page.locator("#transaction-amount")).toHaveValue("50.000")
+  await click("Save transaction")
+  await expect(page.locator("[data-transaction-row]")).toHaveCount(2)
+  await page.getByText("Spending breakdown").click()
+  await expect(
+    page.locator("details").filter({ hasText: "Spending breakdown" })
+  ).toContainText("100.000")
+  await page.getByText("More filters").click()
+  await page.getByLabel("Minimum amount").fill("51000")
+  await expect(page.getByText("No transactions match")).toBeVisible()
+  await click("Reset filters")
+  await expect(page.locator("[data-transaction-row]")).toHaveCount(2)
+  await page.getByRole("link", { name: "Budgets" }).click()
+  await click("Previous month")
+  await expect(
+    page.getByRole("button", { name: "Set the first budget" })
+  ).toBeDisabled()
+  await click("Next month")
+  await expect(
+    page.getByRole("button", { name: "Set the first budget" })
+  ).toBeEnabled()
+})

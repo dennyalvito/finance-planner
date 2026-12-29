@@ -81,6 +81,8 @@ type TransactionDialogProps = {
   open: boolean
   onOpenChange: (open: boolean) => void
   categories: Category[]
+  preset?: Partial<NewTransaction>
+  rows?: FinanceTransaction[]
   transaction?: FinanceTransaction
   disabled?: boolean
   onCreateCategory: (name: string, type: TransactionType) => Promise<Category>
@@ -92,6 +94,8 @@ export function TransactionDialog({
   onOpenChange,
   categories,
   transaction,
+  rows = [],
+  preset,
   disabled = false,
   onCreateCategory,
   onSubmit,
@@ -110,9 +114,31 @@ export function TransactionDialog({
   const [submitted, setSubmitted] = useState(false)
   const [saving, setSaving] = useState(false)
 
+  const recent =
+    open && !transaction
+      ? rows
+          .filter((t) => t.type === type && !t.isDemo)
+          .slice(0, 50)
+          .sort(
+            (a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt
+          )
+      : []
+  const frequency = new Map<string, number>()
+  for (const t of recent)
+    frequency.set(t.categoryId, (frequency.get(t.categoryId) ?? 0) + 1)
+  const merchants = recent
+    .filter(
+      (t, i) =>
+        t.merchant && recent.findIndex((r) => r.merchant === t.merchant) === i
+    )
+    .slice(0, 3)
   const availableCategories = categories.filter(
     (category) => category.type === type
   )
+  if (isMobile)
+    availableCategories.sort(
+      (a, b) => (frequency.get(b.id) ?? 0) - (frequency.get(a.id) ?? 0)
+    )
   const numericAmount = parseIdrAmount(amount)
   const validAmount = Number.isSafeInteger(numericAmount) && numericAmount > 0
   const amountInvalid = submitted && !validAmount
@@ -124,19 +150,20 @@ export function TransactionDialog({
 
   useEffect(() => {
     if (!open) return
-    const initialType = transaction?.type ?? "expense"
+    const initial = transaction ?? preset
+    const initialType = initial?.type ?? "expense"
     setType(initialType)
-    setAmount(transaction ? String(transaction.amount) : "")
+    setAmount(initial?.amount ? String(initial.amount) : "")
     setCategoryId(
-      transaction?.categoryId ?? preferredCategoryId(categories, initialType)
+      initial?.categoryId ?? preferredCategoryId(categories, initialType)
     )
     setCustomCategory("")
-    setDate(transaction?.date ?? today())
-    setMerchant(transaction?.merchant ?? "")
-    setNote(transaction?.note ?? "")
-    setShowDetails(Boolean(transaction))
+    setDate(initial?.date ?? today())
+    setMerchant(initial?.merchant ?? "")
+    setNote(initial?.note ?? "")
+    setShowDetails(Boolean(initial))
     setSubmitted(false)
-  }, [categories, open, transaction])
+  }, [categories, open, transaction, preset])
 
   function reset() {
     setType("expense")
@@ -274,6 +301,43 @@ export function TransactionDialog({
             )}
           </Field>
 
+          {!transaction && (
+            <div className="grid gap-2">
+              <div className="grid grid-cols-4 gap-1">
+                {[10, 25, 50, 100].map((n) => (
+                  <Button
+                    key={n}
+                    size="sm"
+                    type="button"
+                    variant="outline"
+                    onClick={() => setAmount(String(n * 1000))}
+                  >
+                    {n}k
+                  </Button>
+                ))}
+              </div>
+              {merchants.length > 0 && (
+                <div className="flex gap-1 overflow-x-auto">
+                  {merchants.map((t) => (
+                    <Button
+                      key={t.id}
+                      type="button"
+                      size="sm"
+                      variant={
+                        merchant === t.merchant ? "default" : "secondary"
+                      }
+                      onClick={() => {
+                        setMerchant(t.merchant ?? "")
+                        setCategoryId(t.categoryId)
+                      }}
+                    >
+                      {t.merchant}
+                    </Button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
           <Field data-invalid={categoryInvalid}>
             <FieldLabel id="quick-category">Category</FieldLabel>
             <ToggleGroup

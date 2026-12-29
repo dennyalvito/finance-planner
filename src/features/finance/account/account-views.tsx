@@ -1,3 +1,4 @@
+import { MonthSwitch } from "../transactions/activity-calendar"
 import { LedgerTools } from "@/features/finance/account/ledger-tools"
 import { useState } from "react"
 import {
@@ -48,7 +49,9 @@ export function BudgetsView({
   onBudget: (categoryId?: string) => void
   canMutate: boolean
 }) {
-  const currentMonth = monthKey(new Date())
+  const latest = monthKey(new Date())
+  const [currentMonth, switchMonth] = useState(latest)
+  const history = currentMonth !== latest
   const active = budgets.filter((budget) => budget.month === currentMonth)
   const overall = calculateBudgetProgress(transactions, budgets, currentMonth)
 
@@ -57,6 +60,7 @@ export function BudgetsView({
       <h1 className="text-2xl font-semibold tracking-[-0.03em] md:hidden">
         Budgets
       </h1>
+      <MonthSwitch month={currentMonth} max={latest} change={switchMonth} />
       <Card className="bg-primary text-primary-foreground">
         <CardHeader>
           <CardTitle>Monthly breathing room</CardTitle>
@@ -78,7 +82,10 @@ export function BudgetsView({
             aria-label="Overall budget used"
           />
           <p className="text-xs text-primary-foreground/65">
-            {Math.round(overall.percentage)}% used
+            {overall.spent > overall.limit
+              ? formatCompactRupiah(overall.spent - overall.limit) +
+                " over limit"
+              : Math.round(overall.percentage) + "% used"}
           </p>
         </CardFooter>
       </Card>
@@ -98,7 +105,7 @@ export function BudgetsView({
                 monthKey(transaction.date) === currentMonth
             )
             .reduce((total, transaction) => total + transaction.amount, 0)
-          const percentage = Math.min((spent / budget.amount) * 100, 100)
+          const percentage = (spent / budget.amount) * 100
           const Icon = getCategoryIcon(category?.name ?? "Other")
           return (
             <Card key={budget.id}>
@@ -119,11 +126,17 @@ export function BudgetsView({
                     {formatCompactRupiah(budget.amount)}
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    {Math.round(percentage)}%
+                    {spent > budget.amount ? (
+                      <strong className="text-destructive">
+                        {formatCompactRupiah(spent - budget.amount)} over
+                      </strong>
+                    ) : (
+                      Math.round(percentage) + "%"
+                    )}
                   </p>
                 </div>
                 <Progress
-                  value={percentage}
+                  value={Math.min(100, percentage)}
                   aria-label={`${category?.name ?? "Category"} budget used`}
                 />
               </CardContent>
@@ -133,7 +146,7 @@ export function BudgetsView({
                     variant="ghost"
                     size="sm"
                     onClick={() => onBudget(budget.categoryId)}
-                    disabled={!canMutate}
+                    disabled={!canMutate || history}
                   >
                     Adjust limit
                   </Button>
@@ -155,7 +168,10 @@ export function BudgetsView({
                   Your recorded totals still work without them.
                 </p>
               </div>
-              <Button onClick={() => onBudget()} disabled={!canMutate}>
+              <Button
+                onClick={() => onBudget()}
+                disabled={!canMutate || history}
+              >
                 Set the first budget
               </Button>
             </CardContent>

@@ -254,3 +254,62 @@ test.describe("authenticated cloud workspace", () => {
     expect(cleanupError).toBeNull()
   })
 })
+
+test("keeps a saved account plan separate from device storage", async ({
+  page,
+}) => {
+  test.skip(!cloudTestConfigured, "Requires a dedicated test account")
+  const client = createClient<Database>(supabaseUrl!, publishableKey!, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  })
+  const { data, error } = await client.auth.signInWithPassword({
+    email: testEmail!,
+    password: testPassword!,
+  })
+  expect(error).toBeNull()
+  const user = data.user!
+  const initial = await client
+    .from("spending_plans")
+    .select("user_id")
+    .eq("user_id", user.id)
+  expect(initial.error).toBeNull()
+  test.skip(!!initial.data?.length, "Test account already has a plan")
+  const key =
+    "sb-" + new URL(supabaseUrl!).hostname.split(".")[0] + "-auth-token"
+  await page.goto("/")
+  await page.locator('[data-app-ready="true"]').waitFor()
+  await page.evaluate(
+    ([name, session]) => localStorage.setItem(name, JSON.stringify(session)),
+    [key, data.session] as const
+  )
+  try {
+    await page.reload()
+    await expect(
+      page.getByText("Signed-in account", { exact: true }).first()
+    ).toBeVisible()
+    await page.getByRole("button", { name: "Set up spending plan" }).click()
+    await page.getByLabel("Current balance").fill("3141592")
+    await page.getByRole("button", { name: "Save plan" }).click()
+    await expect(page.getByTestId("daily-allowance")).toBeVisible()
+    await page.reload()
+    await expect(page.getByTestId("daily-allowance")).toBeVisible()
+    const saved = await client
+      .from("spending_plans")
+      .select("plan")
+      .eq("user_id", user.id)
+      .single()
+    expect(saved.data?.plan).toMatchObject({ funds: 3141592 })
+    await page.goto("/profile")
+    await page
+      .getByRole("main")
+      .getByRole("button", { name: "Sign out" })
+      .click()
+    await expect(page.getByText(/Signed out/)).toBeVisible()
+    await page.goto("/")
+    await expect(
+      page.getByRole("button", { name: "Set up spending plan" })
+    ).toBeVisible()
+  } finally {
+    await client.from("spending_plans").delete().eq("user_id", user.id)
+  }
+})
