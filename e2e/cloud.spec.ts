@@ -284,6 +284,7 @@ test("keeps a saved account plan separate from device storage", async ({
   )
   try {
     await page.reload()
+    await page.locator('[data-app-ready="true"]').waitFor()
     await expect(
       page.getByText("Signed-in account", { exact: true }).first()
     ).toBeVisible()
@@ -292,6 +293,7 @@ test("keeps a saved account plan separate from device storage", async ({
     await page.getByRole("button", { name: "Save plan" }).click()
     await expect(page.getByTestId("daily-allowance")).toBeVisible()
     await page.reload()
+    await page.locator('[data-app-ready="true"]').waitFor()
     await expect(page.getByTestId("daily-allowance")).toBeVisible()
     const saved = await client
       .from("spending_plans")
@@ -306,6 +308,7 @@ test("keeps a saved account plan separate from device storage", async ({
       .click()
     await expect(page.getByText(/Signed out/)).toBeVisible()
     await page.goto("/")
+    await page.locator('[data-app-ready="true"]').waitFor()
     await expect(
       page.getByRole("button", { name: "Set up spending plan" })
     ).toBeVisible()

@@ -686,6 +686,7 @@ test("labels the guest workspace and offers Google account mode", async ({
     })
   ).toHaveCount(0)
 
+  const expectedProfile = new URL("/profile", page.url()).href
   const oauthRequestPromise = page.waitForRequest("**/auth/v1/authorize?**")
   await signInDialog
     .getByRole("button", { name: "Continue with Google" })
@@ -694,7 +695,5 @@ test("labels the guest workspace and offers Google account mode", async ({
   const oauthUrl = new URL(oauthRequest.url())
 
   expect(oauthUrl.searchParams.get("provider")).toBe("google")
-  expect(oauthUrl.searchParams.get("redirect_to")).toBe(
-    new URL("/profile", page.url()).href
-  )
+  expect(oauthUrl.searchParams.get("redirect_to")).toBe(expectedProfile)
 })
