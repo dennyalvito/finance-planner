@@ -1,3 +1,4 @@
+import { useMoneyDisplay } from "@/features/finance/money-display"
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import {
@@ -21,11 +22,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import {
-  formatCompactRupiah,
-  formatRupiah,
-  summarizeLedger,
-} from "@/domain/finance"
+import { summarizeLedger } from "@/domain/finance"
 import type { Category, FinanceTransaction } from "@/domain/finance"
 import { getCategoryIcon } from "@/features/finance/category-icon"
 import { useProgressiveItemLimit } from "@/features/finance/transactions/use-progressive-item-limit"
@@ -65,6 +62,7 @@ export function TransactionList({
   readOnly?: boolean
   progressive?: boolean
 }) {
+  const { formatRupiah, formatCompactRupiah } = useMoneyDisplay()
   const isMobile = useIsMobile()
   const [swipedTransactionId, setSwipedTransactionId] = useState<string | null>(
     null
@@ -154,7 +152,7 @@ export function TransactionList({
         />
         <p className="font-medium">No transactions here</p>
         <p className="text-sm text-muted-foreground">
-          Add an entry to begin the ledger.
+          Add your first transaction.
         </p>
       </div>
     )
@@ -271,7 +269,7 @@ export function TransactionList({
                 </h3>
                 <p className="text-xs text-muted-foreground">
                   {group.totalItems}{" "}
-                  {group.totalItems === 1 ? "entry" : "entries"}
+                  {group.totalItems === 1 ? "transaction" : "transactions"}
                 </p>
               </div>
               <p
@@ -545,6 +543,7 @@ function DeleteTransactionDialog({
   onOpenChange?: (open: boolean) => void
   trigger?: ReactNode
 }) {
+  const { formatRupiah } = useMoneyDisplay()
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       {trigger}
@@ -555,8 +554,8 @@ function DeleteTransactionDialog({
           </AlertDialogMedia>
           <AlertDialogTitle>Delete this transaction?</AlertDialogTitle>
           <AlertDialogDescription>
-            This removes {formatRupiah(transaction.amount)} from the recorded
-            ledger and recalculates every summary.
+            Deleting this {formatRupiah(transaction.amount)} transaction can’t
+            be undone.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

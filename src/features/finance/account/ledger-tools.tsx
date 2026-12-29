@@ -1,3 +1,4 @@
+import { useMoneyDisplay } from "@/features/finance/money-display"
 import { useState } from "react"
 import {
   CloudUploadIcon,
@@ -23,7 +24,6 @@ import {
   DialogFooter,
   DialogClose,
 } from "@/components/ui/dialog"
-import { formatRupiah } from "@/domain/finance"
 import { ledgerJson, transactionCsv, planImport } from "@/domain/ledger"
 import { dateKey } from "@/features/finance/finance-view-types"
 import type { useFinance } from "@/features/finance/use-finance"
@@ -43,6 +43,7 @@ function download(format: "csv" | "json", contents: string) {
 type Workspace = ReturnType<typeof useFinance>
 
 export function LedgerTools({ finance }: { finance: Workspace }) {
+  const { formatRupiah } = useMoneyDisplay()
   const [review, setReview] = useState<ReturnType<typeof planImport>>()
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -91,7 +92,7 @@ export function LedgerTools({ finance }: { finance: Workspace }) {
             <span className="grid">
               <span>Transactions CSV</span>
               <span className="text-xs font-normal text-muted-foreground">
-                {count} {count === 1 ? "entry" : "entries"}
+                {count} {count === 1 ? "transaction" : "transactions"}
               </span>
             </span>
           </Button>
@@ -103,9 +104,9 @@ export function LedgerTools({ finance }: { finance: Workspace }) {
           >
             <FileJsonIcon aria-hidden="true" />
             <span className="grid">
-              <span>Full ledger JSON</span>
+              <span>Transactions & budgets (JSON)</span>
               <span className="text-xs font-normal text-muted-foreground">
-                Includes budgets and categories
+                Includes categories. Plan excluded.
               </span>
             </span>
           </Button>
@@ -140,8 +141,8 @@ export function LedgerTools({ finance }: { finance: Workspace }) {
             <DialogHeader>
               <DialogTitle>Import guest data?</DialogTitle>
               <DialogDescription>
-                Copy these entries to your signed-in account. Your device keeps
-                its own copy. Existing budgets stay unchanged.
+                Copy to your account? Your device keeps its own copy. Existing
+                budgets stay unchanged.
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-2">
@@ -151,7 +152,7 @@ export function LedgerTools({ finance }: { finance: Workspace }) {
               </p>
               <p className="text-xs text-muted-foreground">
                 Skipped {review.existing} already saved, {review.demos} demo and{" "}
-                {review.invalid} unsupported entries.
+                {review.invalid} items can’t be copied.
               </p>
               <ul className="max-h-[36svh] divide-y overflow-auto">
                 {plan.transactions.map((t) => (

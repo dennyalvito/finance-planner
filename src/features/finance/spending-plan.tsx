@@ -1,3 +1,4 @@
+import { useMoneyDisplay } from "@/features/finance/money-display"
 import { useEffect, useState } from "react"
 import {
   ArrowRightIcon,
@@ -18,7 +19,6 @@ import {
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
-import { formatRupiah as rp } from "@/domain/finance"
 import type { FinanceTransaction, Category } from "@/domain/finance"
 import { dateKey } from "@/domain/period"
 import {
@@ -186,7 +186,7 @@ function Setup({
   const amounts = [
     ["funds", "Current balance"],
     ["income", "Monthly income"],
-    ["savings", "Savings reserve"],
+    ["savings", "Set aside for savings"],
     ["floor", "Minimum balance"],
   ] as const
   function bill(index: number, patch: Partial<Plan["bills"][number]>) {
@@ -258,9 +258,7 @@ function Setup({
         </p>
       </FieldGroup>
       <p className="text-xs text-muted-foreground">
-        Enter the money you have now, including recorded transactions. Coin
-        never adds salary automatically. A new balance or payday restarts the
-        plan. Short months use the last day.
+        Changing your balance or payday restarts the plan.
       </p>
       <div className="grid gap-3">
         <div className="flex items-center justify-between">
@@ -338,9 +336,8 @@ function Setup({
         ))}
         {draft.bills.length > 0 && (
           <p className="text-xs text-muted-foreground">
-            Bills before payday are reserved. After recording the expense, mark
-            it paid to release the reserve. Bills repeat when you renew the
-            plan.
+            Record each bill as an expense, then mark it paid here. Bills repeat
+            next month.
           </p>
         )}
       </div>
@@ -388,6 +385,7 @@ function CheckPurchase({
   purchase,
   canMutate,
 }: Omit<Props, "categories"> & { done: () => void }) {
+  const { formatRupiah: rp } = useMoneyDisplay()
   const { plan, today } = state
   const [price, setPrice] = useState(plan?.wish?.amount ?? -1)
   const [name, setName] = useState(plan?.wish?.name ?? "")
@@ -411,20 +409,20 @@ function CheckPurchase({
       {result && (
         <div className="grid gap-2 rounded-xl bg-muted p-4 text-sm">
           <strong className="text-xl">{result.status}</strong>
-          <span>Safe to spend after purchase</span>
-          <b className="text-2xl">{rp(result.left)}</b>
+          <span>{result.left < 0 ? "Short by" : "Left until payday"}</span>
+          <b className="text-2xl">{rp(Math.abs(result.left))}</b>
           <span>
-            Daily average available ·{" "}
-            {rp(Math.floor(Math.max(a.free, 0) / a.days))} → {rp(result.daily)}
+            Per day · {rp(Math.floor(Math.max(a.free, 0) / a.days))} →{" "}
+            {rp(result.daily)}
           </span>
           <span className="text-muted-foreground">
             {result.left < 0
-              ? "This exceeds unreserved funds."
+              ? "You’d need money you set aside."
               : price > a.daily
-                ? "This exceeds today’s remaining allowance."
+                ? "That’s over today’s budget."
                 : result.daily < history.daily
-                  ? "This leaves less than your recent daily spending."
-                  : "Within today’s plan."}
+                  ? "You’d need to spend less each day."
+                  : "Fits today’s budget."}
           </span>
         </div>
       )}
@@ -462,6 +460,7 @@ function CheckPurchase({
   )
 }
 export function SpendingPlan(props: Props) {
+  const { formatRupiah: rp, hidden } = useMoneyDisplay()
   const { state, rows, categories, canMutate } = props
   const { plan, today } = state
   const [panel, open] = useState<"setup" | "check">()
@@ -477,7 +476,7 @@ export function SpendingPlan(props: Props) {
   try {
     a = plan && allowance(plan, rows, today)
   } catch {
-    return <p>Plan totals exceed safe whole rupiah. Check ledger amounts.</p>
+    return <p>Amount too large. Check your transactions.</p>
   }
   const history = spendingHistory(rows, today)
   const projected = a ? a.free - history.daily * (a.days - 1) : 0
@@ -500,7 +499,7 @@ export function SpendingPlan(props: Props) {
                   <Button
                     variant="outline"
                     size="sm"
-                    disabled={!canMutate}
+                    disabled={hidden || !canMutate}
                     onClick={() => open("setup")}
                   >
                     <SlidersHorizontalIcon />
@@ -514,7 +513,7 @@ export function SpendingPlan(props: Props) {
                   {rp(a.daily)}
                 </strong>
                 <div className="text-sm">
-                  {a.free < 0 ? "Reserve shortfall" : "Safe to spend"} ·{" "}
+                  {a.free < 0 ? "Short by" : "Left until payday"} ·{" "}
                   <b>{rp(Math.abs(a.free))}</b>
                 </div>
                 <p className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -522,12 +521,17 @@ export function SpendingPlan(props: Props) {
                   {a.days} {a.days === 1 ? "day" : "days"} until payday ·{" "}
                   {formatPeriodDate(a.end)}
                 </p>
-                <Button className="mt-auto" onClick={() => open("check")}>
+                <Button
+                  className="mt-auto"
+                  disabled={hidden}
+                  onClick={() => open("check")}
+                >
                   Check purchase <ArrowRightIcon />
                 </Button>
                 {plan.wish && (
                   <button
                     className="truncate text-left text-sm underline"
+                    disabled={hidden}
                     onClick={() => open("check")}
                   >
                     Saved · {plan.wish.name || "Purchase"} ·{" "}
@@ -538,11 +542,15 @@ export function SpendingPlan(props: Props) {
               <div className="grid content-start gap-3 text-sm">
                 <details>
                   <summary className="cursor-pointer font-medium">
-                    {rp(a.funds)} estimated · {rp(a.reserved)} reserved
+                    How this works
                   </summary>
                   <div className="grid gap-1 pt-2 text-xs text-muted-foreground">
                     <p>
-                      Confirmed {formatPeriodDate(plan.start)} ·{" "}
+                      Estimated balance {rp(a.funds)} · Set aside{" "}
+                      {rp(a.reserved)}
+                    </p>
+                    <p>
+                      Balance on {formatPeriodDate(plan.start)} ·{" "}
                       {rp(plan.funds)}
                     </p>
                     <p>
@@ -555,9 +563,11 @@ export function SpendingPlan(props: Props) {
                       </p>
                     ))}
                     <p>
-                      Balance changes with ledger entries dated from setup
-                      through today. Future entries are excluded. Today’s share
-                      includes spending since setup today.
+                      Your balance includes transactions since setup through
+                      today. We subtract savings, your minimum balance and
+                      unpaid bills due before payday. We divide what was left
+                      this morning by the days remaining, then subtract today’s
+                      spending.
                     </p>
                     {plan.income > 0 && (
                       <p>
@@ -573,28 +583,30 @@ export function SpendingPlan(props: Props) {
                     <div className="flex justify-between">
                       <b>Spending pace</b>
                       <span>
-                        {a.pace}% used · {a.elapsed}% elapsed
+                        {a.pace}% spent · {a.elapsed}% of time passed
                       </span>
                     </div>
                     <Progress value={a.pace} aria-label="Spending pace" />
                     <details>
                       <summary className="cursor-pointer text-xs text-muted-foreground">
                         Plan score {health}/100 ·{" "}
-                        {a.pace > a.elapsed ? "Ahead of pace" : "Within pace"}
+                        {a.pace > a.elapsed
+                          ? "Spending faster than planned"
+                          : "On track"}
                       </summary>
                       <p className="pt-1 text-xs">
-                        100 minus percentage points spent ahead of time since
-                        setup, minus 50 if reserves are short. Spending includes
-                        paid bills.
+                        Start at 100. Lose one point for each percentage point
+                        spent ahead of schedule, including paid bills. Lose 50
+                        if you can’t cover the money set aside.
                       </p>
                     </details>
                   </>
                 )}
                 {plan.showHabits && (
-                  <div className="grid gap-1 border-t pt-3 text-xs text-muted-foreground">
-                    <strong className="text-sm text-foreground">
-                      Last 7 days · {rp(history.spent)}
-                    </strong>
+                  <details className="border-t pt-3 text-xs text-muted-foreground [&_p]:mt-1">
+                    <summary className="cursor-pointer text-sm font-medium text-foreground">
+                      Spent in 7 days · {rp(history.spent)}
+                    </summary>
                     <p>
                       {history.comparable && history.previous > 0
                         ? Math.round(
@@ -623,7 +635,7 @@ export function SpendingPlan(props: Props) {
                           : ""}
                       </p>
                     )}
-                  </div>
+                  </details>
                 )}
               </div>
             </div>
@@ -637,11 +649,14 @@ export function SpendingPlan(props: Props) {
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {plan
-                    ? "Confirm your balance for this pay cycle."
-                    : "Set aside bills and savings before payday."}
+                    ? "Use what you have now, even if payday is late."
+                    : "Plan for bills and savings until payday."}
                 </p>
               </div>
-              <Button disabled={!canMutate} onClick={() => open("setup")}>
+              <Button
+                disabled={hidden || !canMutate}
+                onClick={() => open("setup")}
+              >
                 <WalletIcon />
                 {plan ? "Renew plan" : "Set up spending plan"}
               </Button>
@@ -662,8 +677,8 @@ export function SpendingPlan(props: Props) {
             </DialogTitle>
             <DialogDescription>
               {panel === "setup"
-                ? "Enter whole rupiah. Set aside only funds still in your balance."
-                : "Try a price without changing your ledger."}
+                ? "Use your balance today. Coin won’t add your salary automatically."
+                : "Checking a price won’t add a transaction."}
             </DialogDescription>
           </DialogHeader>
           {panel === "setup" && canMutate && (

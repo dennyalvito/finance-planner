@@ -1,3 +1,4 @@
+import { useMoneyDisplay } from "@/features/finance/money-display"
 import { Area, AreaChart, CartesianGrid, XAxis } from "recharts"
 
 import {
@@ -6,7 +7,6 @@ import {
   ChartTooltipContent,
 } from "@/components/ui/chart"
 import type { ChartConfig } from "@/components/ui/chart"
-import { formatCompactRupiah } from "@/domain/finance"
 import type { CashFlowPoint } from "@/domain/finance"
 
 const chartConfig = {
@@ -31,6 +31,7 @@ function getSeriesLabel(name: string | number | undefined) {
 }
 
 export function CashFlowChart({ data }: { data: CashFlowPoint[] }) {
+  const { formatCompactRupiah } = useMoneyDisplay()
   return (
     <ChartContainer
       config={chartConfig}
@@ -89,6 +90,7 @@ export function CashFlowChart({ data }: { data: CashFlowPoint[] }) {
           }
         />
         <Area
+          dot={data.length === 1}
           type="monotone"
           dataKey="income"
           stroke="var(--color-income)"
@@ -96,6 +98,7 @@ export function CashFlowChart({ data }: { data: CashFlowPoint[] }) {
           strokeWidth={2}
         />
         <Area
+          dot={data.length === 1}
           type="monotone"
           dataKey="expense"
           stroke="var(--color-expense)"

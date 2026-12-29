@@ -1,3 +1,4 @@
+import { AmountsHidden } from "./money-display"
 import { SpendingPlan, usePlan } from "./spending-plan"
 import { EyeIcon, EyeOffIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -191,13 +192,15 @@ function CoinAppShell({ finance }: { finance: ReturnType<typeof useFinance> }) {
   }, [])
   const openEditableTransaction = useCallback(
     (transaction?: FinanceTransaction, preset?: Preset) => {
+      if (hidden && (transaction || preset?.amount))
+        return void toast.info("Show amounts to edit a transaction.")
       if (!finance.canMutate) {
         showReadOnlyMessage()
         return
       }
       openTransaction(transaction, preset)
     },
-    [finance.canMutate, openTransaction, showReadOnlyMessage]
+    [hidden, finance.canMutate, openTransaction, showReadOnlyMessage]
   )
   const openNewTransaction = useCallback(
     () => openEditableTransaction(),
@@ -205,6 +208,7 @@ function CoinAppShell({ finance }: { finance: ReturnType<typeof useFinance> }) {
   )
   const openBudget = useCallback(
     (categoryId?: string) => {
+      if (hidden) return void toast.info("Show amounts to edit a budget.")
       if (!finance.canMutate) {
         showReadOnlyMessage()
         return
@@ -212,15 +216,13 @@ function CoinAppShell({ finance }: { finance: ReturnType<typeof useFinance> }) {
       setBudgetCategoryId(categoryId)
       setBudgetOpen(true)
     },
-    [finance.canMutate, showReadOnlyMessage]
+    [hidden, finance.canMutate, showReadOnlyMessage]
   )
   const openSignIn = useCallback(() => setSignInOpen(true), [])
   const requestSignOut = useCallback(() => {
     void signOut()
       .then(() => {
-        toast.success(
-          "Signed out. Your guest workspace is still on this device."
-        )
+        toast.success("Signed out. Guest data stays on this device.")
       })
       .catch((error: unknown) => {
         toast.error(error instanceof Error ? error.message : "Sign-out failed.")
@@ -266,7 +268,7 @@ function CoinAppShell({ finance }: { finance: ReturnType<typeof useFinance> }) {
           onAdd={openNewTransaction}
           onSignIn={openSignIn}
           onSignOut={requestSignOut}
-          canMutate={finance.canMutate && !hidden}
+          canMutate={finance.canMutate}
         />
         <SidebarInset
           data-app-ready={appReady ? "true" : "false"}
@@ -287,15 +289,9 @@ function CoinAppShell({ finance }: { finance: ReturnType<typeof useFinance> }) {
             }
             view={view}
             onAdd={openNewTransaction}
-            canMutate={finance.canMutate && !hidden}
+            canMutate={finance.canMutate}
           />
-          {hidden ? (
-            <div className="grid min-h-72 place-content-center justify-items-center gap-4">
-              <EyeOffIcon />
-              <p>Financial details hidden</p>
-              <Button onClick={() => hide(false)}>Reveal details</Button>
-            </div>
-          ) : (
+          <AmountsHidden.Provider value={hidden}>
             <div
               key={view}
               data-testid="route-stage"
@@ -318,13 +314,13 @@ function CoinAppShell({ finance }: { finance: ReturnType<typeof useFinance> }) {
                   ) && <Outlet />}
               </div>
             </div>
-          )}
+          </AmountsHidden.Provider>
         </SidebarInset>
 
         <MobileDock
           view={view}
           onAdd={openNewTransaction}
-          canMutate={finance.canMutate && !hidden}
+          canMutate={finance.canMutate}
         />
         <BudgetDialog
           open={budgetOpen}

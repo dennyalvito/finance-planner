@@ -39,7 +39,7 @@ function SignInActions({
         Continue as guest
       </Button>
       <p className="text-center text-xs leading-relaxed text-muted-foreground">
-        Your guest ledger remains safely on this device.
+        Guest data stays on this device.
       </p>
     </div>
   )

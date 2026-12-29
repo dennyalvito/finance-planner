@@ -46,7 +46,13 @@ Before merging into main, apply 20260910120000_ledger_import.sql in staging, run
 - **Home** offers an optional plan. Confirm the current amount available across the accounts you track. Enter monthly income only to compare the planned savings rate. The app never adds income on a schedule. Record received income before confirming the new balance.
 - **Check purchase** runs a simulation. Save one idea or review a draft. Only submitting the expense changes the ledger.
 - **Activity** opens the searchable ledger. Calendar shows daily totals, intensity, scheduled monthly bills and payday. Pick a date to filter entries and add one for that day. Tap a transaction name to inspect, edit or repeat it. Repeated purchases use today's date and a new identity.
-- **Budgets** supports read-only month history. The header eye hides financial details until revealed or reloaded. The profile avatar opens account settings.
+- **Budgets** supports read-only month history. The header eye masks rupiah amounts until revealed or reloaded. Charts, percentages, dates, and notes remain visible. Exports still contain the original values. The profile avatar opens account settings.
+
+### Date filters and privacy checks
+
+- In Home or Transactions, choose Custom and open From. Drag across dates in either direction and apply the range. Use From and To separately for dates in different months.
+- The overview trend uses daily totals for up to 62 days and monthly totals for longer periods. Only transactions inside the selected dates count.
+- Search for a merchant, hide amounts, and confirm that the same transactions remain visible with masked amounts. Reveal amounts and check that the search and date filter are unchanged.
 
 ### Calculation rules
 

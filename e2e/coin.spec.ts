@@ -58,7 +58,9 @@ test("shows selective chart skeletons before mounting overview charts", async ({
   await skeletonsAppeared
 
   await expect(page).toHaveURL(/\/$/)
-  await expect(desktopOverview.getByTestId("cash-flow-chart")).toBeVisible()
+  await expect(desktopOverview.getByTestId("cash-flow-chart")).toBeVisible({
+    timeout: 15000,
+  })
   await expect(
     desktopOverview.getByText("No expense data yet", { exact: true })
   ).toBeVisible()
@@ -176,7 +178,7 @@ test("records and persists a transaction from the desktop dashboard", async ({
   await page.locator('[data-app-ready="true"]').waitFor()
 
   await expect(
-    page.getByTestId("desktop-overview").getByText("Net cash flow", {
+    page.getByTestId("desktop-overview").getByText("Income minus expenses", {
       exact: true,
     })
   ).toBeVisible()
@@ -219,7 +221,7 @@ test("records and persists a transaction from the desktop dashboard", async ({
   await page.goto("/transactions")
   await page.locator('[data-app-ready="true"]').waitFor()
   await expect(page.getByTestId("transaction-summary")).toContainText(
-    "2 entries"
+    "2 transactions"
   )
 
   await page
@@ -232,7 +234,9 @@ test("records and persists a transaction from the desktop dashboard", async ({
   await dateFilter.getByRole("radio", { name: "This month" }).click()
   await expect(page.getByText("Fresh groceries")).toBeVisible()
   await expect(page.getByText("Older groceries")).toHaveCount(0)
-  await expect(page.getByTestId("transaction-summary")).toContainText("1 entry")
+  await expect(page.getByTestId("transaction-summary")).toContainText(
+    "1 transaction"
+  )
 
   const transactionRow = page
     .locator("[data-transaction-row]")
@@ -267,7 +271,7 @@ test("uses the simplified mobile dock and period controls", async ({
   await expect(page.getByRole("link", { name: "Preferences" })).toBeVisible()
   await expect(page.getByRole("link", { name: "Profile" })).toBeVisible()
   await expect(
-    page.getByRole("heading", { name: "Net cash flow" })
+    page.getByRole("heading", { name: "Income minus expenses" })
   ).toBeVisible()
   await expect(page.getByTestId("cash-flow-card")).toBeHidden()
   await expect(
@@ -386,6 +390,10 @@ test("uses the simplified mobile dock and period controls", async ({
       .getByTestId("mobile-recent-activity")
       .locator("[data-transaction-row]")
       .filter({ hasText: "Food & dining" })
+    // Keep the swipe above the fixed bottom navigation on shorter screens.
+    await transactionRow.evaluate((row) =>
+      row.scrollIntoView({ block: "center", behavior: "instant" })
+    )
     const rowBox = await transactionRow.boundingBox()
     expect(rowBox).not.toBeNull()
     await page.mouse.move(

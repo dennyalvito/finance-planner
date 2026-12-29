@@ -1,3 +1,4 @@
+import { useMoneyDisplay } from "@/features/finance/money-display"
 import { MonthSwitch } from "../transactions/activity-calendar"
 import { LedgerTools } from "@/features/finance/account/ledger-tools"
 import { useState } from "react"
@@ -26,11 +27,7 @@ import {
 } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { Progress } from "@/components/ui/progress"
-import {
-  calculateBudgetProgress,
-  formatCompactRupiah,
-  monthKey,
-} from "@/domain/finance"
+import { calculateBudgetProgress, monthKey } from "@/domain/finance"
 import type { Category } from "@/domain/finance"
 import { CategoryManager } from "@/features/finance/category-manager"
 import { getCategoryIcon } from "@/features/finance/category-icon"
@@ -49,6 +46,7 @@ export function BudgetsView({
   onBudget: (categoryId?: string) => void
   canMutate: boolean
 }) {
+  const { formatCompactRupiah } = useMoneyDisplay()
   const latest = monthKey(new Date())
   const [currentMonth, switchMonth] = useState(latest)
   const history = currentMonth !== latest
@@ -63,9 +61,9 @@ export function BudgetsView({
       <MonthSwitch month={currentMonth} max={latest} change={switchMonth} />
       <Card className="bg-primary text-primary-foreground">
         <CardHeader>
-          <CardTitle>Monthly breathing room</CardTitle>
+          <CardTitle>Monthly budget</CardTitle>
           <CardDescription className="text-primary-foreground/65">
-            Across every configured category
+            Budgeted categories only
           </CardDescription>
           <CardAction>
             <GaugeIcon aria-hidden="true" />
@@ -183,6 +181,7 @@ export function BudgetsView({
 }
 
 function SummaryValue({ label, value }: { label: string; value: number }) {
+  const { formatCompactRupiah } = useMoneyDisplay()
   return (
     <div>
       <p className="text-xs text-primary-foreground/65">{label}</p>
@@ -221,9 +220,6 @@ export function PreferencesView({
           <h1 className="font-heading text-base leading-snug font-medium">
             Preferences
           </h1>
-          <CardDescription>
-            Keep labels and display details easy to find.
-          </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
           <Button
@@ -299,9 +295,6 @@ export function ProfileView({
           <h1 className="font-heading text-base leading-snug font-medium">
             Profile
           </h1>
-          <CardDescription>
-            Manage the account connected to this workspace.
-          </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col items-center gap-4 pt-2 text-center sm:flex-row sm:text-left">
           <Avatar className="size-16">
@@ -337,10 +330,7 @@ export function ProfileView({
 
       <Card>
         <CardHeader>
-          <CardTitle>Workspace</CardTitle>
-          <CardDescription>
-            See where this workspace stores your recorded finance data.
-          </CardDescription>
+          <CardTitle>Where your data is saved</CardTitle>
         </CardHeader>
         <CardContent className="flex items-center gap-3">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary">
@@ -357,7 +347,7 @@ export function ProfileView({
             <p className="text-xs text-muted-foreground">
               {cloudWorkspace
                 ? "Stored in your private Coin account"
-                : "Your guest ledger stays in this browser."}
+                : "Guest data stays in this browser."}
             </p>
           </div>
           <Badge variant="outline">

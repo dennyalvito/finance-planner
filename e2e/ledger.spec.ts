@@ -19,6 +19,13 @@ test("searches a saved merchant and exports only the active ledger", async ({
   const input = page.getByRole("searchbox", { name: "Search transactions" })
   await input.fill("maple")
   await expect(page.getByText("Maple Cafe")).toBeVisible()
+  await page.getByRole("button", { name: "Hide amounts" }).click()
+  await expect(input).toHaveValue("maple")
+  await expect(page.getByText("Maple Cafe")).toBeVisible()
+  await expect(page.getByTestId("transaction-summary")).toContainText("••••")
+  await expect(page.getByTestId("route-stage")).not.toContainText("47.000")
+  await expect(page.locator('[title*="47.000"]')).toHaveCount(0)
+  await page.getByRole("button", { name: "Show amounts" }).click()
   await input.fill("Rp 47.000")
   await expect(page.getByText("Maple Cafe")).toBeVisible()
   await input.fill("other store")
@@ -28,9 +35,9 @@ test("searches a saved merchant and exports only the active ledger", async ({
   await page.setViewportSize({ width: 360, height: 780 })
   await page.goto("/preferences")
   await page.locator('[data-app-ready="true"]').waitFor()
-  for (const name of ["Transactions CSV", "Full ledger JSON"]) {
+  for (const name of ["Transactions CSV", "Transactions & budgets (JSON)"]) {
     const wait = page.waitForEvent("download")
-    await page.getByRole("button", { name: new RegExp(name) }).click()
+    await page.getByRole("button", { name }).click()
     const contents = await readFile(await (await wait).path(), "utf8")
     if (name.includes("CSV")) expect(contents).toContain(`"'=SUM(1,2)"`)
     else

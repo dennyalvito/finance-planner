@@ -1,3 +1,4 @@
+import { useMoneyDisplay } from "@/features/finance/money-display"
 import {
   lazy,
   startTransition,
@@ -35,8 +36,6 @@ import {
   buildCashFlowSeries,
   buildCategoryCashFlow,
   calculateBudgetProgress,
-  formatCompactRupiah,
-  formatRupiah,
   summarizeLedger,
 } from "@/domain/finance"
 import type {
@@ -139,6 +138,7 @@ export function OverviewView({
   onPeriodChange: (period: PeriodPreset) => void
   onCustomRangeChange: (range: DateRange) => void
 }) {
+  const { formatCompactRupiah } = useMoneyDisplay()
   const isMobile = useIsMobile()
   const chartsReady = useOverviewChartsReady()
   const [categoryDetailOpen, setCategoryDetailOpen] = useState(false)
@@ -161,8 +161,9 @@ export function OverviewView({
     [periodTransactions]
   )
   const series = useMemo(
-    () => (chartsReady ? buildCashFlowSeries(transactions) : []),
-    [chartsReady, transactions]
+    () =>
+      chartsReady ? buildCashFlowSeries(periodTransactions, activeRange) : [],
+    [chartsReady, periodTransactions, activeRange]
   )
   const categoryFlow = useMemo(
     () =>
@@ -211,8 +212,7 @@ export function OverviewView({
         >
           <Card className="overflow-hidden sm:col-span-2 xl:col-span-1">
             <CardHeader>
-              <CardTitle>Net cash flow</CardTitle>
-              <CardDescription>Income minus expenses</CardDescription>
+              <CardTitle>Income minus expenses</CardTitle>
               <CardAction>
                 <Button
                   variant="ghost"
@@ -237,25 +237,19 @@ export function OverviewView({
                 {formatCompactRupiah(summary.net)}
               </p>
             </CardContent>
-            <CardFooter>
-              <Badge variant="secondary">From recorded entries</Badge>
-            </CardFooter>
           </Card>
           <MetricCard
             title="Income"
-            description="All recorded income"
             value={summary.income}
             icon={ArrowDownLeftIcon}
           />
           <MetricCard
             title="Expenses"
-            description="All recorded expenses"
             value={summary.expenses}
             icon={ArrowUpRightIcon}
           />
           <MetricCard
-            title="Keep rate"
-            description="Recorded net over income"
+            title="Income left after expenses"
             value={`${Math.round(summary.savingsRate)}%`}
             icon={WalletCardsIcon}
           />
@@ -269,10 +263,8 @@ export function OverviewView({
               className="min-w-0 self-start lg:row-span-2"
             >
               <CardHeader>
-                <CardTitle>Cash-flow rhythm</CardTitle>
-                <CardDescription>
-                  Income and expenses over six months.
-                </CardDescription>
+                <CardTitle>Income and expenses</CardTitle>
+                <CardDescription>{periodLabel}</CardDescription>
                 <CardAction>
                   <Badge variant="outline">IDR</Badge>
                 </CardAction>
@@ -305,9 +297,7 @@ export function OverviewView({
             >
               <CardHeader>
                 <CardTitle>Category activity</CardTitle>
-                <CardDescription>
-                  Income and expenses in {periodLabel.toLowerCase()}.
-                </CardDescription>
+                <CardDescription>{periodLabel}</CardDescription>
                 <CardAction>
                   <ChevronRightIcon aria-hidden="true" />
                 </CardAction>
@@ -348,7 +338,7 @@ export function OverviewView({
 
             <Card>
               <CardHeader>
-                <CardTitle>Budget pulse</CardTitle>
+                <CardTitle>Monthly budget</CardTitle>
                 <CardDescription>
                   {budget.configured
                     ? "This month's selected limits."
@@ -459,6 +449,7 @@ function MobileOverview({
   onDelete: (id: string) => Promise<void>
   canMutate: boolean
 }) {
+  const { formatRupiah, formatCompactRupiah } = useMoneyDisplay()
   return (
     <section
       aria-label="Mobile financial overview"
@@ -467,9 +458,8 @@ function MobileOverview({
       <Card data-testid="mobile-net-cash-flow">
         <CardHeader>
           <CardTitle>
-            <h1>Net cash flow</h1>
+            <h1>Income minus expenses</h1>
           </CardTitle>
-          <CardDescription>Income minus expenses</CardDescription>
           <CardAction>
             <Button
               variant="ghost"
@@ -527,9 +517,7 @@ function MobileOverview({
       >
         <CardHeader>
           <CardTitle>Category activity</CardTitle>
-          <CardDescription>
-            Income and expenses in {periodLabel.toLowerCase()}.
-          </CardDescription>
+          <CardDescription>{periodLabel}</CardDescription>
           <CardAction>
             <ChevronRightIcon aria-hidden="true" />
           </CardAction>
@@ -562,7 +550,7 @@ function MobileOverview({
       <Card data-testid="mobile-recent-activity">
         <CardHeader>
           <CardTitle>Recent activity</CardTitle>
-          <CardDescription>Within {periodLabel.toLowerCase()}</CardDescription>
+          <CardDescription>{periodLabel}</CardDescription>
           <CardAction>
             <Button variant="ghost" size="sm" onClick={onViewAll}>
               See all
@@ -608,20 +596,18 @@ function SpendingSkeleton({ compact = false }: { compact?: boolean }) {
 
 function MetricCard({
   title,
-  description,
   value,
   icon: Icon,
 }: {
   title: string
-  description: string
   value: number | string
   icon: LucideIcon
 }) {
+  const { formatCompactRupiah } = useMoneyDisplay()
   return (
     <Card>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
-        <CardDescription>{description}</CardDescription>
         <CardAction>
           <span className="flex size-8 items-center justify-center rounded-lg bg-secondary">
             <Icon aria-hidden="true" className="size-4" />
@@ -650,7 +636,6 @@ function QuickActions({
     <Card>
       <CardHeader>
         <CardTitle>Quick actions</CardTitle>
-        <CardDescription>Keep the ledger moving.</CardDescription>
       </CardHeader>
       <CardContent className="grid grid-cols-2 gap-2">
         <Button
@@ -700,7 +685,6 @@ function RecentTransactions({
     <Card className="flex-1">
       <CardHeader>
         <CardTitle>Recent transactions</CardTitle>
-        <CardDescription>Your newest ledger entries.</CardDescription>
         <CardAction>
           <Button variant="ghost" size="sm" onClick={onViewAll}>
             View all
