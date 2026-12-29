@@ -325,7 +325,7 @@ test("uses the simplified mobile dock and period controls", async ({
   await expect(
     page.getByRole("heading", { name: "Add transaction" })
   ).toBeVisible()
-  await expect(page.getByLabel("Amount")).toBeFocused()
+  await expect(page.getByLabel("Amount", { exact: true })).toBeFocused()
   const drawerBackdrop = await page
     .locator('[data-slot="drawer-overlay"]')
     .evaluate((element) => window.getComputedStyle(element).backdropFilter)
@@ -356,7 +356,7 @@ test("uses the simplified mobile dock and period controls", async ({
   })
   expect(selectedTypeColors).not.toEqual(unselectedTypeColors)
 
-  const amountInput = page.getByLabel("Amount")
+  const amountInput = page.getByLabel("Amount", { exact: true })
   const amountStyles = await amountInput.evaluate((element) => {
     const styles = window.getComputedStyle(element)
     return { fontSize: styles.fontSize, fontWeight: styles.fontWeight }
@@ -415,7 +415,7 @@ test("uses the simplified mobile dock and period controls", async ({
   await expect(
     page.getByRole("heading", { name: "Edit transaction" })
   ).toBeVisible()
-  await page.getByLabel("Amount").fill("150000")
+  await page.getByLabel("Amount", { exact: true }).fill("150000")
   await page.getByRole("button", { name: "Save changes" }).click()
   await expect(page.getByText("Transaction updated")).toBeVisible()
   await expect(
@@ -686,6 +686,7 @@ test("labels the guest workspace and offers Google account mode", async ({
     })
   ).toHaveCount(0)
 
+  const expectedProfile = new URL("/profile", page.url()).href
   const oauthRequestPromise = page.waitForRequest("**/auth/v1/authorize?**")
   await signInDialog
     .getByRole("button", { name: "Continue with Google" })
@@ -694,7 +695,5 @@ test("labels the guest workspace and offers Google account mode", async ({
   const oauthUrl = new URL(oauthRequest.url())
 
   expect(oauthUrl.searchParams.get("provider")).toBe("google")
-  expect(oauthUrl.searchParams.get("redirect_to")).toBe(
-    "http://localhost:3000/profile"
-  )
+  expect(oauthUrl.searchParams.get("redirect_to")).toBe(expectedProfile)
 })

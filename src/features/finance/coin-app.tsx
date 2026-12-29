@@ -1,3 +1,6 @@
+import { SpendingPlan, usePlan } from "./spending-plan"
+import { EyeIcon, EyeOffIcon } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import {
   createContext,
   useCallback,
@@ -11,7 +14,11 @@ import { Outlet, useLocation } from "@tanstack/react-router"
 import { toast } from "sonner"
 
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar"
-import type { Category, FinanceTransaction } from "@/domain/finance"
+import type {
+  NewTransaction,
+  Category,
+  FinanceTransaction,
+} from "@/domain/finance"
 import { useAuth } from "@/features/auth/auth-provider"
 import { SignInDialog } from "@/features/auth/sign-in-dialog"
 import {
@@ -36,10 +43,12 @@ import { TransactionDialog } from "@/features/finance/transaction-dialog"
 import { TransactionsView } from "@/features/finance/transactions/transaction-history"
 import { useFinance } from "@/features/finance/use-finance"
 
+type Preset = Partial<NewTransaction>
 type CoinAppContextValue = ReturnType<typeof useFinance> & {
+  planState: ReturnType<typeof usePlan>
   openBudget: (categoryId?: string) => void
   openSignIn: () => void
-  openTransaction: (transaction?: FinanceTransaction) => void
+  openTransaction: (transaction?: FinanceTransaction, preset?: Preset) => void
   overviewCustomRange: DateRange
   overviewPeriod: PeriodPreset
   overviewPeriodOpen: boolean
@@ -50,7 +59,7 @@ type CoinAppContextValue = ReturnType<typeof useFinance> & {
 }
 
 type TransactionOverlayContextValue = {
-  openTransaction: (transaction?: FinanceTransaction) => void
+  openTransaction: (transaction?: FinanceTransaction, preset?: Preset) => void
 }
 
 const CoinAppContext = createContext<CoinAppContextValue | null>(null)
@@ -81,6 +90,7 @@ function useTransactionOverlay() {
 
 function TransactionOverlayProvider({
   categories,
+  rows,
   children,
   disabled,
   onCreateCategory,
@@ -88,6 +98,7 @@ function TransactionOverlayProvider({
   onUpdate,
 }: {
   categories: Category[]
+  rows: FinanceTransaction[]
   children: ReactNode
   disabled: boolean
   onCreateCategory: (
@@ -98,9 +109,11 @@ function TransactionOverlayProvider({
   onUpdate: ReturnType<typeof useFinance>["updateTransaction"]
 }) {
   const [open, setOpen] = useState(false)
+  const [preset, setPreset] = useState<Preset>()
   const [transaction, setTransaction] = useState<FinanceTransaction>()
   const openTransaction = useCallback(
-    (nextTransaction?: FinanceTransaction) => {
+    (nextTransaction?: FinanceTransaction, initial?: Preset) => {
+      setPreset(initial)
       setTransaction(nextTransaction)
       setOpen(true)
     },
@@ -125,6 +138,8 @@ function TransactionOverlayProvider({
         onOpenChange={handleOpenChange}
         categories={categories}
         transaction={transaction}
+        preset={preset}
+        rows={rows}
         disabled={disabled}
         onCreateCategory={onCreateCategory}
         onSubmit={handleSubmit}
@@ -135,9 +150,12 @@ function TransactionOverlayProvider({
 
 export function CoinApp() {
   const finance = useFinance()
+  const auth = useAuth()
 
   return (
     <TransactionOverlayProvider
+      key={auth.user?.id ?? auth.status}
+      rows={finance.transactions}
       categories={finance.categories}
       disabled={!finance.canMutate}
       onCreateCategory={finance.createCategory}
@@ -150,7 +168,9 @@ export function CoinApp() {
 }
 
 function CoinAppShell({ finance }: { finance: ReturnType<typeof useFinance> }) {
-  const { signOut } = useAuth()
+  const { signOut, user, status } = useAuth()
+  const planState = usePlan(user?.id, finance.isOnline && status !== "loading")
+  const [hidden, hide] = useState(false)
   const pathname = useLocation({
     select: (location) => location.pathname,
   })
@@ -170,12 +190,12 @@ function CoinAppShell({ finance }: { finance: ReturnType<typeof useFinance> }) {
     toast.error("Account data is read-only while offline.")
   }, [])
   const openEditableTransaction = useCallback(
-    (transaction?: FinanceTransaction) => {
+    (transaction?: FinanceTransaction, preset?: Preset) => {
       if (!finance.canMutate) {
         showReadOnlyMessage()
         return
       }
-      openTransaction(transaction)
+      openTransaction(transaction, preset)
     },
     [finance.canMutate, openTransaction, showReadOnlyMessage]
   )
@@ -209,6 +229,7 @@ function CoinAppShell({ finance }: { finance: ReturnType<typeof useFinance> }) {
   const contextValue = useMemo(
     () => ({
       ...finance,
+      planState,
       openBudget,
       openSignIn,
       openTransaction: openEditableTransaction,
@@ -222,6 +243,7 @@ function CoinAppShell({ finance }: { finance: ReturnType<typeof useFinance> }) {
     }),
     [
       finance,
+      planState,
       openBudget,
       openEditableTransaction,
       openSignIn,
@@ -244,7 +266,7 @@ function CoinAppShell({ finance }: { finance: ReturnType<typeof useFinance> }) {
           onAdd={openNewTransaction}
           onSignIn={openSignIn}
           onSignOut={requestSignOut}
-          canMutate={finance.canMutate}
+          canMutate={finance.canMutate && !hidden}
         />
         <SidebarInset
           data-app-ready={appReady ? "true" : "false"}
@@ -253,38 +275,56 @@ function CoinAppShell({ finance }: { finance: ReturnType<typeof useFinance> }) {
           className="min-w-0 pb-24 md:pb-0"
         >
           <AppHeader
+            privacy={
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={hidden ? "Show amounts" : "Hide amounts"}
+                onClick={() => hide(!hidden)}
+              >
+                {hidden ? <EyeOffIcon /> : <EyeIcon />}
+              </Button>
+            }
             view={view}
             onAdd={openNewTransaction}
-            canMutate={finance.canMutate}
+            canMutate={finance.canMutate && !hidden}
           />
-          <div
-            key={view}
-            data-testid="route-stage"
-            data-view={view}
-            className="coin-route-enter mx-auto flex w-full max-w-384 flex-1 flex-col px-4 py-5 sm:px-6 md:py-7 xl:px-8"
-          >
-            <div className="flex flex-col gap-5">
-              <CloudWorkspaceStatus
-                state={finance.cloudState}
-                issue={finance.issue}
-                isRefreshing={finance.isRefreshing}
-                hasSnapshot={finance.hasCloudSnapshot}
-                onRetry={() => void finance.retryCloud()}
-              />
-              {finance.cloudState !== "loading" &&
-                !(
-                  (finance.cloudState === "error" ||
-                    finance.cloudState === "offline") &&
-                  !finance.hasCloudSnapshot
-                ) && <Outlet />}
+          {hidden ? (
+            <div className="grid min-h-72 place-content-center justify-items-center gap-4">
+              <EyeOffIcon />
+              <p>Financial details hidden</p>
+              <Button onClick={() => hide(false)}>Reveal details</Button>
             </div>
-          </div>
+          ) : (
+            <div
+              key={view}
+              data-testid="route-stage"
+              data-view={view}
+              className="coin-route-enter mx-auto flex w-full max-w-384 flex-1 flex-col px-4 py-5 sm:px-6 md:py-7 xl:px-8"
+            >
+              <div className="flex flex-col gap-5">
+                <CloudWorkspaceStatus
+                  state={finance.cloudState}
+                  issue={finance.issue}
+                  isRefreshing={finance.isRefreshing}
+                  hasSnapshot={finance.hasCloudSnapshot}
+                  onRetry={() => void finance.retryCloud()}
+                />
+                {finance.cloudState !== "loading" &&
+                  !(
+                    (finance.cloudState === "error" ||
+                      finance.cloudState === "offline") &&
+                    !finance.hasCloudSnapshot
+                  ) && <Outlet />}
+              </div>
+            </div>
+          )}
         </SidebarInset>
 
         <MobileDock
           view={view}
           onAdd={openNewTransaction}
-          canMutate={finance.canMutate}
+          canMutate={finance.canMutate && !hidden}
         />
         <BudgetDialog
           open={budgetOpen}
@@ -306,23 +346,34 @@ export function OverviewPage() {
   const finance = useCoinApp()
 
   return (
-    <OverviewView
-      categories={finance.categories}
-      transactions={finance.transactions}
-      budgets={finance.budgets}
-      onAdd={() => finance.openTransaction()}
-      onEdit={finance.openTransaction}
-      onBudget={finance.openBudget}
-      onDelete={finance.deleteTransaction}
-      onClearDemo={finance.clearDemoTransactions}
-      canMutate={finance.canMutate}
-      period={finance.overviewPeriod}
-      periodOpen={finance.overviewPeriodOpen}
-      customRange={finance.overviewCustomRange}
-      onPeriodOpenChange={finance.setOverviewPeriodOpen}
-      onPeriodChange={finance.setOverviewPeriod}
-      onCustomRangeChange={finance.setOverviewCustomRange}
-    />
+    <>
+      <SpendingPlan
+        state={finance.planState}
+        rows={finance.transactions}
+        categories={finance.categories}
+        canMutate={finance.canMutate}
+        purchase={(amount, note) =>
+          finance.openTransaction(undefined, { amount, note, type: "expense" })
+        }
+      />
+      <OverviewView
+        categories={finance.categories}
+        transactions={finance.transactions}
+        budgets={finance.budgets}
+        onAdd={() => finance.openTransaction()}
+        onEdit={finance.openTransaction}
+        onBudget={finance.openBudget}
+        onDelete={finance.deleteTransaction}
+        onClearDemo={finance.clearDemoTransactions}
+        canMutate={finance.canMutate}
+        period={finance.overviewPeriod}
+        periodOpen={finance.overviewPeriodOpen}
+        customRange={finance.overviewCustomRange}
+        onPeriodOpenChange={finance.setOverviewPeriodOpen}
+        onPeriodChange={finance.setOverviewPeriod}
+        onCustomRangeChange={finance.setOverviewCustomRange}
+      />
+    </>
   )
 }
 
@@ -331,6 +382,8 @@ export function TransactionsPage() {
 
   return (
     <TransactionsView
+      plan={finance.planState.plan}
+      onPreset={(preset) => finance.openTransaction(undefined, preset)}
       categories={finance.categories}
       transactions={finance.transactions}
       onAdd={() => finance.openTransaction()}

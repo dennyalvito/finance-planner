@@ -12,6 +12,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      spending_plans: {
+        Row: { user_id: string; plan: Json }
+        Insert: { user_id: string; plan: Json }
+        Update: { plan?: Json }
+        Relationships: []
+      }
       budgets: {
         Row: {
           amount: number

@@ -1,6 +1,7 @@
 import {
   CircleDollarSignIcon,
   GaugeIcon,
+  CalendarDaysIcon,
   LayoutDashboardIcon,
   LogInIcon,
   LogOutIcon,
@@ -49,6 +50,13 @@ export const navigation: Array<{
     shortLabel: "Home",
     to: "/",
     icon: LayoutDashboardIcon,
+  },
+  {
+    view: "transactions",
+    label: "Transactions",
+    shortLabel: "Activity",
+    to: "/transactions",
+    icon: CalendarDaysIcon,
   },
   {
     view: "budgets",
@@ -228,10 +236,12 @@ export function CoinSidebar({
 }
 
 export function AppHeader({
+  privacy,
   view,
   onAdd,
   canMutate,
 }: {
+  privacy: React.ReactNode
   view: CoinView
   onAdd: () => void
   canMutate: boolean
@@ -268,11 +278,14 @@ export function AppHeader({
           <PlusIcon data-icon="inline-start" />
           Add transaction
         </Button>
-        <Avatar size="sm" aria-label="Profile">
-          <AvatarFallback>
-            {cloudWorkspace ? accountInitials(auth.user?.email) : "GU"}
-          </AvatarFallback>
-        </Avatar>
+        {privacy}
+        <Link to="/profile" aria-label="Profile">
+          <Avatar size="sm">
+            <AvatarFallback>
+              {cloudWorkspace ? accountInitials(auth.user?.email) : "GU"}
+            </AvatarFallback>
+          </Avatar>
+        </Link>
       </div>
     </header>
   )
@@ -288,7 +301,7 @@ export function MobileDock({
   canMutate: boolean
 }) {
   const first = navigation.slice(0, 2)
-  const last = navigation.slice(2)
+  const last = navigation.slice(2, 4)
 
   return (
     <nav

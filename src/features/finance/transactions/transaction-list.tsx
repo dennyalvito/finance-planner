@@ -43,6 +43,7 @@ import { dateKey } from "@/features/finance/finance-view-types"
 export function TransactionList({
   categories,
   transactions,
+  onInspect,
   onEdit,
   onDelete,
   compact,
@@ -54,6 +55,7 @@ export function TransactionList({
 }: {
   categories: Category[]
   transactions: FinanceTransaction[]
+  onInspect?: (transaction: FinanceTransaction) => void
   onEdit?: (transaction: FinanceTransaction) => void
   onDelete: (id: string) => Promise<void>
   compact?: boolean
@@ -172,7 +174,17 @@ export function TransactionList({
             <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-secondary">
               <Icon aria-hidden="true" className="size-4" />
             </span>
-            <div className="min-w-0 flex-1">
+            <div className="relative min-w-0 flex-1">
+              {onInspect && (
+                <button
+                  type="button"
+                  aria-label={
+                    "View details for " + (transaction.merchant || categoryName)
+                  }
+                  className="absolute inset-0 cursor-pointer rounded-sm focus-visible:ring-2"
+                  onClick={() => onInspect(transaction)}
+                />
+              )}
               <p className="truncate text-sm font-medium">
                 {transaction.merchant || categoryName}
               </p>
@@ -322,6 +334,7 @@ const SwipeableTransactionRow = memo(
     onEdit?: (transaction: FinanceTransaction) => void
     onRequestDelete: (transaction: FinanceTransaction) => void
   }) {
+    const suppressTap = useRef(false)
     const pointerStart = useRef<{ x: number; y: number } | null>(null)
 
     return (
@@ -373,7 +386,14 @@ const SwipeableTransactionRow = memo(
             "relative transform-gpu touch-pan-y bg-background transition-transform duration-150 ease-out will-change-transform",
             open && "-translate-x-36"
           )}
+          onClickCapture={(e) => {
+            if (suppressTap.current) {
+              e.stopPropagation()
+              suppressTap.current = false
+            }
+          }}
           onPointerDown={(event) => {
+            suppressTap.current = false
             pointerStart.current = { x: event.clientX, y: event.clientY }
           }}
           onPointerUp={(event) => {
@@ -384,11 +404,13 @@ const SwipeableTransactionRow = memo(
             const deltaX = event.clientX - start.x
             const deltaY = event.clientY - start.y
             if (Math.abs(deltaX) > 48 && Math.abs(deltaX) > Math.abs(deltaY)) {
+              suppressTap.current = true
               onOpenChange(transaction.id, deltaX < 0)
               return
             }
 
             if (open && Math.abs(deltaX) < 12 && Math.abs(deltaY) < 12) {
+              suppressTap.current = true
               onOpenChange(transaction.id, false)
             }
           }}
