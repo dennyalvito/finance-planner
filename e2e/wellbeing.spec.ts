@@ -6,6 +6,7 @@ test("plans on mobile without creating a salary and reviews a purchase before po
   await page.setViewportSize({ width: 390, height: 844 })
   await page.clock.setFixedTime(new Date("2026-01-09T10:00:00Z"))
   await page.goto("/")
+  await page.locator('[data-app-ready="true"]').waitFor()
   const click = async (name: string) =>
     page.getByRole("button", { name, exact: true }).click()
   await click("Set up spending plan")
@@ -21,6 +22,7 @@ test("plans on mobile without creating a salary and reviews a purchase before po
   const amount = page.getByTestId("daily-allowance")
   await expect(amount).toContainText("125.000")
   await page.reload()
+  await page.locator('[data-app-ready="true"]').waitFor()
   await expect(amount).toContainText("125.000")
   await click("Hide amounts")
   await expect(amount).toHaveCount(0)
@@ -49,6 +51,7 @@ test("plans on mobile without creating a salary and reviews a purchase before po
   ).toBe(true)
   await page.clock.setFixedTime(new Date("2026-01-25T10:00:00Z"))
   await page.goto("/")
+  await page.locator('[data-app-ready="true"]').waitFor()
   await expect(page.getByText("Renew plan")).toBeVisible()
   await expect(amount).toHaveCount(0)
 })
