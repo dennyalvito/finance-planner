@@ -1,10 +1,14 @@
+import { ReceiptScanner } from "./receipt-scanner"
+import { possibleDuplicate } from "@/domain/receipt"
+import type { ScanDraft } from "@/domain/receipt"
 import { dateKey } from "@/domain/period"
-import { useEffect, useState } from "react"
+import { useEffect, useState, useCallback } from "react"
 import type { FormEvent } from "react"
 import {
   ArrowDownLeftIcon,
   ArrowUpRightIcon,
   CheckIcon,
+  ScanLineIcon,
   PlusIcon,
 } from "lucide-react"
 import { toast } from "sonner"
@@ -114,6 +118,18 @@ export function TransactionDialog({
   const [submitted, setSubmitted] = useState(false)
   const [saving, setSaving] = useState(false)
 
+  const [scanning, setScanning] = useState(false)
+  const [scan, setScan] = useState<ScanDraft>()
+  const review = useCallback((draft: ScanDraft) => {
+    setScan(draft)
+    setScanning(false)
+    setSubmitted(false)
+    setAmount(draft.amount ? String(draft.amount) : "")
+    setDate(draft.date)
+    setMerchant(draft.merchant)
+    setShowDetails(true)
+  }, [])
+
   const recent =
     open && !transaction
       ? rows
@@ -149,6 +165,8 @@ export function TransactionDialog({
     customCategory.trim().length < 2
 
   useEffect(() => {
+    setScanning(false)
+    setScan(undefined)
     if (!open) return
     const initial = transaction ?? preset
     const initialType = initial?.type ?? "expense"
@@ -179,6 +197,7 @@ export function TransactionDialog({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (scanning || disabled || saving || !date) return
     setSubmitted(true)
 
     if (
@@ -208,7 +227,7 @@ export function TransactionDialog({
         categoryId: resolvedCategoryId,
         date,
         merchant: merchant.trim() || (transaction?.merchant ? "" : undefined),
-        source: transaction?.source ?? "manual",
+        source: transaction?.source ?? scan?.source ?? "manual",
         reference: transaction?.reference,
         note: note.trim(),
       })
@@ -238,12 +257,68 @@ export function TransactionDialog({
     </Field>
   )
 
-  const form = (
+  const duplicate =
+    scan &&
+    validAmount &&
+    date &&
+    possibleDuplicate(rows, { type, date, amount: numericAmount })
+  const warning = duplicate ? (
+    <p role="alert" className="w-full rounded-lg bg-muted px-3 py-2 text-sm">
+      Possible duplicate. You already recorded this amount on the same day.
+    </p>
+  ) : null
+  const title = scanning
+    ? "Scan a receipt"
+    : scan
+      ? "Review transaction"
+      : transaction
+        ? "Edit transaction"
+        : isMobile
+          ? "Add transaction"
+          : "Add a transaction"
+  const entryForm = (
     <form
       id={formId}
       onSubmit={handleSubmit}
       className="min-h-0 flex-1 overflow-y-auto px-4 pb-3"
     >
+      {!transaction && !preset && (
+        <div className="mb-4">
+          {scan ? (
+            <div className="flex items-center justify-between gap-2 rounded-lg bg-muted p-3 text-sm">
+              <div>
+                <p className="font-medium">
+                  {scan.source === "receipt" ? "Receipt" : "Screenshot"}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {!scan.amount || !scan.date
+                    ? "Some details are missing. Fill them in below."
+                    : "Check the details before saving."}
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setScanning(true)}
+              >
+                Scan again
+              </Button>
+            </div>
+          ) : (
+            <Button
+              type="button"
+              className="h-10 w-full"
+              variant="outline"
+              disabled={disabled || saving}
+              onClick={() => setScanning(true)}
+            >
+              <ScanLineIcon />
+              Scan receipt or screenshot
+            </Button>
+          )}
+        </div>
+      )}
       {isMobile ? (
         <FieldGroup>
           <Field>
@@ -288,7 +363,7 @@ export function TransactionDialog({
               }
               aria-invalid={amountInvalid}
               className="h-14 px-4 text-2xl font-semibold tracking-[-0.03em] tabular-nums md:text-2xl"
-              autoFocus
+              autoFocus={!scan}
             />
             {amountInvalid && (
               <FieldError>
@@ -299,7 +374,7 @@ export function TransactionDialog({
             )}
           </Field>
 
-          {!transaction && (
+          {!transaction && !scan && (
             <div className="grid gap-2">
               <div className="grid grid-cols-4 gap-1">
                 {[10, 25, 50, 100].map((n) => (
@@ -336,52 +411,56 @@ export function TransactionDialog({
               )}
             </div>
           )}
-          <Field data-invalid={categoryInvalid}>
-            <FieldLabel id="quick-category">Category</FieldLabel>
-            <ToggleGroup
-              type="single"
-              value={categoryId}
-              onValueChange={(value) => {
-                if (value) setCategoryId(value)
-              }}
-              variant="selection"
-              aria-labelledby="quick-category"
-              aria-invalid={categoryInvalid}
-              className="flex w-full flex-wrap justify-start"
-            >
-              {availableCategories.slice(0, 6).map((category) => {
-                const Icon = getCategoryIcon(category.name)
-                return (
-                  <ToggleGroupItem key={category.id} value={category.id}>
-                    <Icon data-icon="inline-start" />
-                    {category.name}
-                  </ToggleGroupItem>
-                )
-              })}
-            </ToggleGroup>
-            {categoryInvalid && <FieldError>Choose a category.</FieldError>}
-          </Field>
+          {!scan && (
+            <Field data-invalid={categoryInvalid}>
+              <FieldLabel id="quick-category">Category</FieldLabel>
+              <ToggleGroup
+                type="single"
+                value={categoryId}
+                onValueChange={(value) => {
+                  if (value) setCategoryId(value)
+                }}
+                variant="selection"
+                aria-labelledby="quick-category"
+                aria-invalid={categoryInvalid}
+                className="flex w-full flex-wrap justify-start"
+              >
+                {availableCategories.slice(0, 6).map((category) => {
+                  const Icon = getCategoryIcon(category.name)
+                  return (
+                    <ToggleGroupItem key={category.id} value={category.id}>
+                      <Icon data-icon="inline-start" />
+                      {category.name}
+                    </ToggleGroupItem>
+                  )
+                })}
+              </ToggleGroup>
+              {categoryInvalid && <FieldError>Choose a category.</FieldError>}
+            </Field>
+          )}
 
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="self-start"
-            onClick={() => setShowDetails((current) => !current)}
-          >
-            <PlusIcon data-icon="inline-start" />
-            {showDetails
-              ? "Hide details"
-              : canCreateCategory
-                ? "More or custom category"
-                : "More details"}
-          </Button>
+          {!scan && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="self-start"
+              onClick={() => setShowDetails((current) => !current)}
+            >
+              <PlusIcon data-icon="inline-start" />
+              {showDetails
+                ? "Hide details"
+                : canCreateCategory
+                  ? "More or custom category"
+                  : "More details"}
+            </Button>
+          )}
 
           {showDetails && (
             <>
               <Field>
                 <FieldLabel htmlFor="transaction-category">
-                  All categories
+                  {scan ? "Category" : "All categories"}
                 </FieldLabel>
                 <Select value={categoryId} onValueChange={setCategoryId}>
                   <SelectTrigger id="transaction-category" className="w-full">
@@ -497,7 +576,7 @@ export function TransactionDialog({
                 setAmount(sanitizeIdrAmount(event.target.value))
               }
               aria-invalid={amountInvalid}
-              autoFocus
+              autoFocus={!scan}
             />
             <FieldDescription>Whole rupiah only.</FieldDescription>
             {amountInvalid && (
@@ -588,6 +667,15 @@ export function TransactionDialog({
     </form>
   )
 
+  const form =
+    scanning && open ? (
+      <div className="min-h-0 overflow-y-auto px-4">
+        <ReceiptScanner onRead={review} onCancel={() => setScanning(false)} />
+      </div>
+    ) : (
+      entryForm
+    )
+
   if (isMobile) {
     return (
       <Drawer open={open} onOpenChange={onOpenChange}>
@@ -596,28 +684,39 @@ export function TransactionDialog({
           className="data-[vaul-drawer-direction=bottom]:max-h-[78svh]"
         >
           <DrawerHeader>
-            <DrawerTitle>
-              {transaction ? "Edit transaction" : "Add transaction"}
-            </DrawerTitle>
+            <DrawerTitle>{title}</DrawerTitle>
             <DrawerDescription className="sr-only">
-              Enter the amount and category.
+              {scanning
+                ? "Choose a photo to read on this device."
+                : "Enter the amount and category."}
             </DrawerDescription>
           </DrawerHeader>
           {form}
-          <DrawerFooter className="border-t">
-            <Button type="submit" form={formId} disabled={saving || disabled}>
-              {transaction ? (
-                <CheckIcon data-icon="inline-start" />
-              ) : (
-                <PlusIcon data-icon="inline-start" />
-              )}
-              {saving
-                ? "Saving..."
-                : transaction
-                  ? "Save changes"
-                  : "Save transaction"}
-            </Button>
-          </DrawerFooter>
+          {!scanning && (
+            <DrawerFooter className="border-t">
+              {warning}
+              <Button
+                type="submit"
+                form={formId}
+                disabled={
+                  saving || disabled || Boolean(scan && (!validAmount || !date))
+                }
+              >
+                {transaction ? (
+                  <CheckIcon data-icon="inline-start" />
+                ) : (
+                  <PlusIcon data-icon="inline-start" />
+                )}
+                {saving
+                  ? "Saving..."
+                  : transaction
+                    ? "Save changes"
+                    : duplicate
+                      ? "Save anyway"
+                      : "Save transaction"}
+              </Button>
+            </DrawerFooter>
+          )}
         </DrawerContent>
       </Drawer>
     )
@@ -627,33 +726,46 @@ export function TransactionDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90svh] grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>
-            {transaction ? "Edit transaction" : "Add a transaction"}
-          </DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
           <DialogDescription className="sr-only">
-            Enter the amount and category.
+            {scanning
+              ? "Choose a photo to read on this device."
+              : "Enter the amount and category."}
           </DialogDescription>
         </DialogHeader>
         {form}
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button type="button" variant="outline">
-              Cancel
+        {!scanning && (
+          <DialogFooter className="flex-wrap">
+            {warning}
+            <DialogClose asChild>
+              <Button type="button" variant="outline">
+                Cancel
+              </Button>
+            </DialogClose>
+            <Button
+              type="submit"
+              form={formId}
+              disabled={
+                saving || disabled || Boolean(scan && (!validAmount || !date))
+              }
+            >
+              {transaction ? (
+                <CheckIcon data-icon="inline-start" />
+              ) : (
+                <PlusIcon data-icon="inline-start" />
+              )}
+              {saving
+                ? "Saving..."
+                : transaction
+                  ? "Save changes"
+                  : duplicate
+                    ? "Save anyway"
+                    : scan
+                      ? "Save transaction"
+                      : "Add transaction"}
             </Button>
-          </DialogClose>
-          <Button type="submit" form={formId} disabled={saving || disabled}>
-            {transaction ? (
-              <CheckIcon data-icon="inline-start" />
-            ) : (
-              <PlusIcon data-icon="inline-start" />
-            )}
-            {saving
-              ? "Saving..."
-              : transaction
-                ? "Save changes"
-                : "Add transaction"}
-          </Button>
-        </DialogFooter>
+          </DialogFooter>
+        )}
       </DialogContent>
     </Dialog>
   )

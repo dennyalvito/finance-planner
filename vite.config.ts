@@ -1,9 +1,36 @@
+import { readFileSync } from "node:fs"
+import { createRequire } from "node:module"
+import type { Plugin } from "vite"
 import { defineConfig } from "vite"
 import { devtools } from "@tanstack/devtools-vite"
 import { tanstackStart } from "@tanstack/react-start/plugin/vite"
 import viteReact from "@vitejs/plugin-react"
 import { nitro } from "nitro/vite"
 import tailwindcss from "@tailwindcss/vite"
+
+// Tesseract requests the exact language filename from its own worker.
+function receiptModel(): Plugin {
+  const fileName = "ocr/ind.traineddata.gz"
+  const path = createRequire(import.meta.url).resolve(
+    "@tesseract.js-data/ind/4.0.0_best_int/ind.traineddata.gz"
+  )
+  return {
+    name: "coin-receipt-model",
+    configureServer(server) {
+      server.middlewares.use("/" + fileName, (_req, res) => {
+        res.setHeader("Content-Type", "application/gzip")
+        res.end(readFileSync(path))
+      })
+    },
+    buildStart() {
+      if (
+        this.environment.name === "client" &&
+        this.environment.mode === "build"
+      )
+        this.emitFile({ type: "asset", fileName, source: readFileSync(path) })
+    },
+  }
+}
 
 const pwaBuildRevision =
   process.env.VERCEL_GIT_COMMIT_SHA ??
@@ -31,6 +58,7 @@ const config = defineConfig(async ({ mode }) => ({
       : {},
   resolve: { tsconfigPaths: true },
   plugins: [
+    receiptModel(),
     devtools(),
     tailwindcss(),
     // Unit tests use React directly. Start's router plugin expects a newer Vitest cache API.
@@ -107,6 +135,8 @@ const config = defineConfig(async ({ mode }) => ({
               cleanupOutdatedCaches: true,
               globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
               globIgnores: [
+                "**/tesseract-core-*.js",
+                "**/worker.min-*.js",
                 "**/apple-touch-icon-180x180.png",
                 "**/favicon.*",
                 "**/manifest.webmanifest",
