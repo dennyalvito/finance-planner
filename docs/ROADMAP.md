@@ -67,3 +67,13 @@ The score measures spending pace against elapsed time since setup, with a penalt
 Apply `20260911120000_spending_plans.sql` after the ledger migration before enabling account mode. Plans are stored separately per authenticated user under RLS. Guest plans stay in Dexie settings. Guest ledger imports and CSV/JSON ledger exports exclude plan settings. Preview defaults to guest mode.
 
 [Home](screenshots/plain-home.png) · [Daily budget calculation](screenshots/plain-calculation.png) · [History](screenshots/plain-activity.png) · [Purchase check](screenshots/purchase.png) · [Calendar](screenshots/calendar.png)
+
+## Epic 4 · Scan a receipt or payment screenshot
+
+Open **+ → Scan receipt or screenshot**. Take a photo on a supported phone or choose a JPG, PNG or WebP file up to 12 MB. Keep the store, date and total in view.
+
+Coin loads the Indonesian OCR engine and model from this site on demand. Plan for an internet connection when scanning. The image and raw text stay in memory on the device. Only the fields you save go to the usual guest or account storage, including the receipt or screenshot source. There is no new schema or AI service.
+
+Check the amount, date, store or recipient, transaction type and category. The scanner suggests whole rupiah and dates from the image. You choose the category and whether money came in or went out. If the same type, date and amount already exist, check History before choosing **Save anyway**. Two separate purchases can match.
+
+[Choose a photo](screenshots/scan-choose.png) · [Review](screenshots/scan-review.png) · [Duplicate warning](screenshots/scan-duplicate.png)
